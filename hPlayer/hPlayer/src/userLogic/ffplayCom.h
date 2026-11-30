@@ -126,12 +126,12 @@ typedef struct VideoState {
     /*int paused;*/
     /*int last_paused;
     int queue_attachments_req;
-*/
     int seek_req;
     int seek_flags;
     int64_t seek_pos;
     int64_t seek_rel;
-    int read_pause_return;
+*/
+    /*int read_pause_return;*/
     AVFormatContext *ic;
     /*int realtime;
     int audio_stream;
@@ -286,7 +286,7 @@ int get_video_frame(VideoState *is, AVFrame *frame);
 /*int configure_audio_filters(VideoState *is, const char *afilters, int force_output_format);*/
 /*int create_hwaccel(AVBufferRef **device_ctx);*/
 void set_default_window_size(int width, int height, AVRational sar);
-/*int is_realtime(AVFormatContext *s);*/
+/*int is_realtime(AVFormatContext *s);
 void stream_seek(VideoState *is, int64_t pos, int64_t rel, int by_bytes);
 
 /*int get_master_sync_type(VideoState *is);*/

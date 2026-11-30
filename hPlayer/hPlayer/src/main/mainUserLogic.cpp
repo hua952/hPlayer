@@ -475,7 +475,7 @@ void mainUserLogic::toggle_audio_display()
     }
 }
 
-static void seek_chapter(VideoState *is, int incr)
+void mainUserLogic::seek_chapter(VideoState *is, int incr)
 {
     int64_t pos = cpp_get_master_clock(is) * AV_TIME_BASE;
     int i;
@@ -547,10 +547,10 @@ void mainUserLogic::cpp_stream_toggle_pause(VideoState *is)
     if (rGlobal.paused()) {
         // is->frame_timer += av_gettime_relative() / 1000000.0 - is->vidclk.last_updated;
         frame_timer += av_gettime_relative() / 1000000.0 - rVidClk.lastUpdated();
-        if (is->read_pause_return != AVERROR(ENOSYS)) {
+        // if (is->read_pause_return != AVERROR(ENOSYS)) {
             // is->vidclk.paused = 0;
-            rVidClk.setPaused(0);
-        }
+            //rVidClk.setPaused(0);
+        //}
         // set_clock(&is->vidclk, get_clock(&is->vidclk), is->vidclk.serial);
         rVidClk.setClock(rVidClk.getClock(), rVidClk.serial());
     }
@@ -1194,7 +1194,7 @@ int mainUserLogic::ffplay_event_loop()
                     } else {
                         pos = cpp_get_master_clock(cur_stream);
                         if (isnan(pos))
-                            pos = (double)cur_stream->seek_pos / AV_TIME_BASE;
+                            pos = uiPlayPos ();//(double)cur_stream->seek_pos / AV_TIME_BASE;
                         pos += incr;
                         if (cur_stream->ic->start_time != AV_NOPTS_VALUE && pos < cur_stream->ic->start_time / (double)AV_TIME_BASE)
                             pos = cur_stream->ic->start_time / (double)AV_TIME_BASE;
@@ -1397,4 +1397,31 @@ void  mainUserLogic:: setAudioFreq (int v)
 {
     m_audioFreq = v;
 }
+
+double  mainUserLogic:: uiPlayPos ()
+{
+    return m_uiPlayPos;
+}
+
+void  mainUserLogic:: setUiPlayPos (double v)
+{
+    m_uiPlayPos = v;
+}
+
+void  mainUserLogic:: stream_seek(VideoState *is, int64_t pos, int64_t rel, int by_bytes)
+{
+    seekPosAskMsg ask;
+    auto pAsk = ask.pack();
+    pAsk->m_pos = pos;
+
+    double dpos = (double)pos / AV_TIME_BASE;
+    setUiPlayPos(dpos);
+    pAsk->m_seekRel = rel;
+    pAsk->m_seekFlags = 0;
+    if (by_bytes) {
+        pAsk->m_seekFlags |= AVSEEK_FLAG_BYTE;
+    }
+    getServer().sendMsg(ask);
+}
+
 

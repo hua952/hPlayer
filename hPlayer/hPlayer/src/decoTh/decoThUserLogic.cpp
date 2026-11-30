@@ -224,6 +224,7 @@ int decoThUserLogic::onLoopFrame()
             break;
         }
 #endif
+        /*
         if (is->seek_req) {
             int64_t seek_target = is->seek_pos;
             int64_t seek_min    = is->seek_rel > 0 ? seek_target - is->seek_rel + 2: INT64_MIN;
@@ -259,11 +260,10 @@ int decoThUserLogic::onLoopFrame()
             is->seek_req = 0;
             queue_attachments_req = 1;
             is->eof = 0;
-            /*
             if (pausedCache())
                 step_to_next_frame(is);
-                */
         }
+        */
         if (queue_attachments_req) {
             if (rGlobal.videoSt() && rGlobal.videoSt()->disposition & AV_DISPOSITION_ATTACHED_PIC) {
                 if ((ret = av_packet_ref(pkt, &rGlobal.videoSt()->attached_pic)) < 0) {
@@ -307,7 +307,7 @@ int decoThUserLogic::onLoopFrame()
             // (!is->video_st || (is->viddec.finished == is->videoq.serial && frame_queue_nb_remaining(&is->pictq) == 0))) {
             (!rGlobal.videoSt() || (rDecoder.finished == rVidPackQ.serial() && rPictQ.size() == 0))) {
             if (loop != 1 && (!loop || --loop)) {
-                stream_seek(is, start_time != AV_NOPTS_VALUE ? start_time : 0, 0, 0);
+                // stream_seek(is, start_time != AV_NOPTS_VALUE ? start_time : 0, 0, 0);
             } else if (autoexit) {
                 ret = AVERROR_EOF;
                 // goto fail;

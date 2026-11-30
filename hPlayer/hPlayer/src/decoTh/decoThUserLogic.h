@@ -36,8 +36,8 @@ public:
     */
     bool  pausedCache ();
     void  setPausedCache (bool v);
-private:
     int queue_attachments_req{0};
+private:
     bool  m_pausedCache{false};
     decoTh& m_rdecoTh;
     readState  m_readState {readState_mainNotInit};

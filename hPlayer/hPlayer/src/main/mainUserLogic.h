@@ -47,7 +47,11 @@ public:
     void  setAudioChannels (int v);
     int  audioFreq ();
     void  setAudioFreq (int v);
+    double  uiPlayPos ();
+    void  setUiPlayPos (double v);
 private:
+    
+    double  m_uiPlayPos{0};
     int  m_audioFreq{0};
     int  m_audioChannels{0};
     int frame_drops_late{0};
@@ -75,6 +79,8 @@ private:
     main& m_rmain;
     mainState   m_mainState = mainState_noWindow;
 private:
+    void seek_chapter(VideoState *is, int incr);
+    void   stream_seek(VideoState *is, int64_t pos, int64_t rel, int by_bytes);
     void cpp_stream_toggle_pause(VideoState *is);
     double cpp_compute_target_delay(double delay, VideoState *is);
     double vp_duration(VideoState *is, cppFrame *vp, cppFrame *nextvp);

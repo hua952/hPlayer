@@ -310,8 +310,7 @@ int get_master_sync_type(VideoState *is)
         return AV_SYNC_EXTERNAL_CLOCK;
     }
 }
-*/
-/* seek in the stream */
+
 void stream_seek(VideoState *is, int64_t pos, int64_t rel, int by_bytes)
 {
     if (!is->seek_req) {
@@ -321,10 +320,11 @@ void stream_seek(VideoState *is, int64_t pos, int64_t rel, int by_bytes)
         if (by_bytes)
             is->seek_flags |= AVSEEK_FLAG_BYTE;
         is->seek_req = 1;
-        /*SDL_CondSignal(is->continue_read_thread);*/
+        SDL_CondSignal(is->continue_read_thread);
     }
+    
 }
-
+*/
 int configure_filtergraph(AVFilterGraph *graph, const char *filtergraph,
                                  AVFilterContext *source_ctx, AVFilterContext *sink_ctx)
 {

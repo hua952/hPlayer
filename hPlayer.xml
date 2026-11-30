@@ -3,13 +3,14 @@
     <defMsg file="hPlayerMsg.xml"/>
     <configDef>hPlayerConfigDef.xml</configDef >
     <app>
-        <hPlayer appNetType="0">
+        <hPlayer appNetType="0" winmm="1">
             <server>
-                <main mainLoop="1">
+                <main mainLoop="1" showFps="1" showFpsSetp="10000">
                     <procRpc>
                         <playURL askType="ret"/>
                         <decUpdateToMain askType="ask"/>
                         <audioUpdateToMain askType="ask"/>
+                        <seekPos askType="ret"/>
                     </procRpc>
                 </main>
                 <decoTh>

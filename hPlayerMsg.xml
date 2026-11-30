@@ -6,8 +6,14 @@
     <playerData>
         <seekPos>
             <ask>
-                <pos dataType="double"/>
+                <pos dataType="qword"/>
+                <seekRel dataType="qword"/>
+                <seekFlags dataType="int"/>
+
             </ask>
+            <ret>
+                <realPos dataType="double"/>
+            </ret>
         </seekPos>
         <paused>
             <ask>

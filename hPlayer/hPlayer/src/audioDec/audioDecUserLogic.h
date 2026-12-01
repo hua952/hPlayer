@@ -40,7 +40,10 @@ public:
     uint8_t*  audio_buf ();
     void  setAudio_buf (uint8_t* v);
     void do_sdl_audio_callback(Uint8 *stream, int len);
+    AVStream*  audioSt ();
+    void  setAudioSt (AVStream* v);
 private:
+    AVStream*  m_audio_st{nullptr};
     int audio_clock_serial{-1};
     double audio_clock{0};
     double audio_diff_cum{0};

@@ -524,16 +524,17 @@ int  audioDecUserLogic:: initAudio(int stream_index)
            we correct audio sync only if larger than this threshold */
         audio_diff_threshold = (double)(audio_hw_buf_size) / audioTgt().bytes_per_sec;
 
+        setStreamIndex (stream_index);
         // is->audio_stream = stream_index;
         rGlobal.setAudioStream(stream_index);
         // is->audio_st = ic->streams[stream_index];
-        rGlobal.setAudioSt(ic->streams[stream_index]);
+        setAudioSt(ic->streams[stream_index]);
 
         if ((ret = cpp_decoder_init(rAudDec, avctx, &rAudioPackQ)) < 0)
             goto fail;
         if (is->ic->iformat->flags & AVFMT_NOTIMESTAMPS) {
-            rAudDec.start_pts = rGlobal.audioSt()->start_time;
-            rAudDec.start_pts_tb = rGlobal.audioSt()->time_base;
+            rAudDec.start_pts = audioSt()->start_time;
+            rAudDec.start_pts_tb = audioSt()->time_base;
         }
         rAudioPackQ.start();
         /*
@@ -543,7 +544,6 @@ int  audioDecUserLogic:: initAudio(int stream_index)
         }
         */
         SDL_PauseAudioDevice(audio_dev, 0);
-        setStreamIndex (stream_index);
         setState(audioDecUserLogic::audioLogicState_thisNeetInit);
     goto out;
 
@@ -554,6 +554,16 @@ out:
     av_dict_free(&opts);
 
     return ret;
+}
+
+AVStream*  audioDecUserLogic::audioSt ()
+{
+    return m_audio_st;
+}
+
+void audioDecUserLogic::setAudioSt (AVStream* v)
+{
+    m_audio_st = v;
 }
 
 audioDecUserLogic::audioDecUserLogic (audioDec& rServer):m_raudioDec(rServer)
@@ -757,6 +767,7 @@ void   audioDecUserLogic:: clean()
         audio_buf1_size = 0;
         m_audio_buf = NULL;
         audio_buf_size = 0;
+        setAudioSt(NULL);
     } while (0);
 }
 

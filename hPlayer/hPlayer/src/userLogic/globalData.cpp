@@ -123,7 +123,6 @@ void  globalData:: setVideoStream (int v)
 {
     m_videoStream = v;
 }
-
 int  globalData:: audioStream ()
 {
     return m_audioStream;
@@ -133,7 +132,6 @@ void  globalData:: setAudioStream (int v)
 {
     m_audioStream = v;
 }
-
 int  globalData:: subtitleStream ()
 {
     return m_subtitleStream;
@@ -153,7 +151,7 @@ void globalData:: setVideoSt (AVStream* v)
 {
     m_videoSt = v;
 }
-
+/*
 AVStream*  globalData::audioSt ()
 {
     return m_audio_st;
@@ -163,7 +161,7 @@ void  globalData::setAudioSt (AVStream* v)
 {
     m_audio_st = v;
 }
-
+*/
 int  globalData:: av_sync_type()
 {
     return m_av_sync_type;
@@ -187,5 +185,10 @@ const char*  globalData:: fileName ()
 void  globalData:: setFileName (const char* v)
 {
     strCpy (v, m_fileName);
+}
+
+bool  globalData:: haveAudioStream ()
+{
+    return m_audioStream >= 0;
 }
 

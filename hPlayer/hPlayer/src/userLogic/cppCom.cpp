@@ -282,7 +282,7 @@ int cpp_get_master_sync_type(VideoState *is)
         else
             return AV_SYNC_AUDIO_MASTER;
     } else if (rGlobal.av_sync_type() == AV_SYNC_AUDIO_MASTER) {
-        if (rGlobal.audioSt())
+        if (rGlobal.haveAudioStream())
             return AV_SYNC_AUDIO_MASTER;
         else
             return AV_SYNC_EXTERNAL_CLOCK;

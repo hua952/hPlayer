@@ -505,6 +505,7 @@ int  audioDecUserLogic:: initAudio(int stream_index)
         if ((ret = audio_open(this, &ch_layout, sample_rate, &m_audio_tgt)) < 0) {
             goto fail;
         }
+        /*
         {
         audioUpdateToMainAskMsg  upMsg;
         auto upPack = upMsg.pack();
@@ -512,6 +513,7 @@ int  audioDecUserLogic:: initAudio(int stream_index)
         upPack->m_audioFreq = audioTgt().freq;
         getServer().sendMsg(upMsg);
         }
+        */
         audio_hw_buf_size = ret;
         audio_src = audioTgt();
         audio_buf_size  = 0;
@@ -536,15 +538,20 @@ int  audioDecUserLogic:: initAudio(int stream_index)
             rAudDec.start_pts = audioSt()->start_time;
             rAudDec.start_pts_tb = audioSt()->time_base;
         }
-        rAudioPackQ.start();
-        /*
-        {
-            initAudioAskMsg  msg;
-            rWork.sendMsg(msg);
+        if (rGlobal.showMode() == VideoState::SHOW_MODE_NONE) {
+            rGlobal.setShowMode(ret >= 0 ? VideoState::SHOW_MODE_VIDEO : VideoState::SHOW_MODE_RDFT);
         }
-        */
+        rAudioPackQ.start();
+        
         SDL_PauseAudioDevice(audio_dev, 0);
-        setState(audioDecUserLogic::audioLogicState_thisNeetInit);
+        // setState(audioDecUserLogic::audioLogicState_thisNeetInit);
+        {
+        auto retInitThis = initThis();
+         if (retInitThis) {
+             ret = -1;
+            goto fail;
+         }
+        }
     goto out;
 
 fail:
@@ -615,9 +622,10 @@ int audioDecUserLogic::onLoopFrame()
             break;
         }
         auto thisState = state();
-        if (audioLogicState_readNotInit == thisState ||  audioLogicState_willExit == thisState) [[unlikely]]{
+        if (audioLogicState_readNotInit == thisState ||  audioLogicState_willExit == thisState || audioLogicState_waitPlay == thisState) [[unlikely]]{
             break;
         }
+        /*
         if (audioLogicState_thisNeetInit == thisState) [[unlikely]]{
             nRet = initThis ();
             if (procPacketFunRetType_exitNow & nRet || procPacketFunRetType_exitAfterLoop & nRet) [[unlikely]]{
@@ -625,7 +633,7 @@ int audioDecUserLogic::onLoopFrame()
             }
             setState(audioLogicState_ok);
         }
-        
+        */ 
         if (!rSampQ.mabeNeetPush()) {
             break;
         }

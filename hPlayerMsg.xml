@@ -35,24 +35,37 @@
         </mainInitOK>
         <initvideoDec>
             <ask>
-                <streamIndex dataType="udword"/>
+                <streamIndex dataType="dword"/>
+                <audioStreamIndex dataType="dword"/>
             </ask>
+            <ret>
+                <result dataType="dword"/>
+            </ret>
         </initvideoDec>
         <initAudio>
             <ask>
                 <streamIndex dataType="udword"/>
             </ask>
+            <ret>
+                <result dataType="dword"/>
+                <audioChannels dataType="dword"/>
+                <audioFreq     dataType="dword"/>
+            </ret>
         </initAudio>
         <decUpdateToMain>
             <ask>
                 <max_frame_duration dataType="double"/>
+                <audioChannels dataType="dword"/>
+                <audioFreq     dataType="dword"/>
             </ask>
         </decUpdateToMain>
         <audioUpdateToMain>
             <ask>
-                <audioChannels dataType="dword"/>
-                <audioFreq     dataType="dword"/>
             </ask>
         </audioUpdateToMain>
+        <startPlay>
+            <ask>
+            </ask>
+        </startPlay>
     </playerData>
 </rpc>

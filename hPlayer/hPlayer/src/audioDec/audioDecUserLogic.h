@@ -16,7 +16,8 @@ public:
     enum audioLogicState
     {
         audioLogicState_readNotInit,
-        audioLogicState_thisNeetInit,
+        // audioLogicState_thisNeetInit,
+        audioLogicState_waitPlay,
         audioLogicState_willExit,
         audioLogicState_ok,
     };

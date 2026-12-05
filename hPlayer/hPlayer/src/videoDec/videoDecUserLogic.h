@@ -13,9 +13,10 @@ public:
     enum videoDecLogicState
     {
         videoDecLogicState_readNotInit,
-        videoDecLogicState_thisNeetInit,
+        // videoDecLogicState_thisNeetInit,
         videoDecLogicState_waitExit,
         videoDecLogicState_willExit,
+        videoDecLogicState_waitPlay,
         videoDecLogicState_ok
     };
     int configure_video_filters(AVFilterGraph *graph, VideoState *is, const char *vfilters, AVFrame *frame);

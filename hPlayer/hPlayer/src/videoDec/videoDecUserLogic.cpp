@@ -172,13 +172,14 @@ videoDecUserLogic::videoDecUserLogic (videoDec& rServer):m_rvideoDec(rServer)
 /* open a given stream. Return 0 if OK */
 int  videoDecUserLogic:: initVideo(int stream_index)
 {
+    /*
     int nRet = 0;
     do{
         setState(videoDecUserLogic::videoDecLogicState_thisNeetInit);
         setStreamIndex (stream_index);
     }while(0);
     return nRet;
-    /*
+    */
     VideoState *is = getVideoState();
     AVFormatContext *ic = is->ic;
     AVCodecContext *avctx;
@@ -263,9 +264,16 @@ int  videoDecUserLogic:: initVideo(int stream_index)
     if ((ret = cpp_decoder_init(rGlobal.vidDec, avctx, &rGlobal.vidPackQ)) < 0)
         goto fail;
     rGlobal.vidPackQ.start();
-    setState(videoDecUserLogic::videoDecLogicState_thisNeetInit);
+    // setState(videoDecUserLogic::videoDecLogicState_thisNeetInit);
     setStreamIndex (stream_index);
-    is->queue_attachments_req = 1;
+    {
+    auto retInitThis = initThis();
+    if(0 != retInitThis) {
+        ret = -1;
+        goto fail;
+    }
+    }
+    // is->queue_attachments_req = 1;
     goto out;
 
 fail:
@@ -275,7 +283,6 @@ out:
     av_dict_free(&opts);
 
     return ret;
-    */
 }
 
 int videoDecUserLogic::onLoopBegin()
@@ -375,9 +382,10 @@ int videoDecUserLogic::onLoopFrame()
         int ret;
 
         auto thisState = state();
-        if (videoDecLogicState_readNotInit == thisState || videoDecLogicState_waitExit == thisState || videoDecLogicState_willExit == thisState) [[unlikely]]{
+        if (videoDecLogicState_readNotInit == thisState || videoDecLogicState_waitExit == thisState || videoDecLogicState_willExit == thisState || videoDecLogicState_waitPlay == thisState) [[unlikely]]{
             break;
         }
+        /*
         if (videoDecLogicState_thisNeetInit == thisState) [[unlikely]]{
             nRet = initThis ();
             if (procPacketFunRetType_exitNow & nRet || procPacketFunRetType_exitAfterLoop & nRet) [[unlikely]]{
@@ -385,7 +393,7 @@ int videoDecUserLogic::onLoopFrame()
             }
             setState(videoDecLogicState_ok);
         }
-        
+        */ 
         if (!rVidPackQ.mabeNeetPush()) {
             break;
         }

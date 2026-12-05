@@ -9,7 +9,6 @@
                     <procRpc>
                         <playURL askType="ret"/>
                         <decUpdateToMain askType="ask"/>
-                        <audioUpdateToMain askType="ask"/>
                         <seekPos askType="ret"/>
                     </procRpc>
                 </main>
@@ -18,16 +17,21 @@
                         <seekPos askType="ask"/>
                         <playURL askType="ask"/>
                         <mainInitOK askType="ask"/>
+                        <initvideoDec askType="ret"/>
+                        <initAudio askType="ret"/>
+                        <startPlay askType="ask"/>
                     </procRpc>
                 </decoTh>
                 <videoDec>
                     <procRpc>
                         <initvideoDec askType="ask"/>
+                        <startPlay askType="ask"/>
                     </procRpc>
                 </videoDec>
                 <audioDec>
                     <procRpc>
                         <initAudio askType="ask"/>
+                        <startPlay askType="ask"/>
                     </procRpc>
                 </audioDec>
             </server>

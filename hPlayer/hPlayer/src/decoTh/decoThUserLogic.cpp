@@ -186,7 +186,7 @@ int decoThUserLogic::onLoopFrame()
 
     do {
         auto thisState = state ();
-        if (readState_mainNotInit == thisState ||  readState_waiteSubExit == thisState || readState_willExit == thisState) [[unlikely]]{
+        if (readState_mainNotInit == thisState || readState_waitPlay == thisState || readState_waiteSubExit == thisState || readState_willExit == thisState) [[unlikely]]{
             break;
         }
         if (readState_thisNeetInit == thisState) [[unlikely]]{
@@ -194,7 +194,7 @@ int decoThUserLogic::onLoopFrame()
             if (procPacketFunRetType_exitNow & nRet || procPacketFunRetType_exitAfterLoop & nRet) [[unlikely]]{
                 break;
             }
-            setState (readState_ok);
+            setState (readState_waitPlay);
         }
         if (rGlobal.abort())  [[unlikely]]{
             nRet = procPacketFunRetType_exitNow;
@@ -570,10 +570,12 @@ int  decoThUserLogic:: initThis()
                 strcmp("ogg", ic->iformat->name);
 
         // is->max_frame_duration = (ic->iformat->flags & AVFMT_TS_DISCONT) ? 10.0 : 3600.0;
+        /*
         decUpdateToMainAskMsg  upMsg;
         auto upPack = upMsg.pack();
         upPack->m_max_frame_duration = (ic->iformat->flags & AVFMT_TS_DISCONT) ? 10.0 : 3600.0;
         getServer().sendMsg(upMsg);
+        */
         if (!window_title && (t = av_dict_get(ic->metadata, "title", NULL, 0)))
             window_title = av_asprintf("%s - %s", t->value, input_filename);
 
@@ -640,6 +642,7 @@ int  decoThUserLogic:: initThis()
         }
 
         /* open the streams */
+        /*
         if (st_index[AVMEDIA_TYPE_AUDIO] >= 0) {
             //cpp_stream_component_open_base(st_index[AVMEDIA_TYPE_AUDIO]);
             initAudioAskMsg  msg;
@@ -647,21 +650,24 @@ int  decoThUserLogic:: initThis()
             p->m_streamIndex = st_index[AVMEDIA_TYPE_AUDIO];
             getServer().sendMsg(msg);
         }
-
+        */
         ret = -1;
         if (st_index[AVMEDIA_TYPE_VIDEO] >= 0) {
-            ret = cpp_stream_component_open_base(st_index[AVMEDIA_TYPE_VIDEO]);
+            // ret = cpp_stream_component_open_base(st_index[AVMEDIA_TYPE_VIDEO]);
             initvideoDecAskMsg msg;
             auto p = msg.pack();
             p->m_streamIndex = st_index[AVMEDIA_TYPE_VIDEO];
+            p->m_audioStreamIndex = st_index[AVMEDIA_TYPE_AUDIO];
             getServer().sendMsg(msg);
-        }
-        if (rGlobal.showMode() == VideoState::SHOW_MODE_NONE)
-            rGlobal.setShowMode(ret >= 0 ? VideoState::SHOW_MODE_VIDEO : VideoState::SHOW_MODE_RDFT);
 
+            queue_attachments_req = 1;
+        }
         if (st_index[AVMEDIA_TYPE_SUBTITLE] >= 0) {
             cpp_stream_component_open_base(st_index[AVMEDIA_TYPE_SUBTITLE]);
         }
+        /*
+        if (rGlobal.showMode() == VideoState::SHOW_MODE_NONE)
+            rGlobal.setShowMode(ret >= 0 ? VideoState::SHOW_MODE_VIDEO : VideoState::SHOW_MODE_RDFT);
         if (rGlobal.videoStream() < 0 && rGlobal.audioStream() < 0) {
             av_log(NULL, AV_LOG_FATAL, "Failed to open file '%s' or configure filtergraph\n",
                     rGlobal.fileName());
@@ -669,7 +675,7 @@ int  decoThUserLogic:: initThis()
             //goto fail;
             nRet = procPacketFunRetType_exitNow;
             break;
-        }
+        } */
         if (infinite_buffer < 0 && rGlobal.realtime()) {
             infinite_buffer = 1;
         }
@@ -723,5 +729,10 @@ void  decoThUserLogic:: setPausedCache (bool v)
 logicWorker& decoThUserLogic:: worker()
 {
     return getServer();
+}
+
+AVFormatContext*  decoThUserLogic:: getIc()
+{
+    return m_ic;
 }
 

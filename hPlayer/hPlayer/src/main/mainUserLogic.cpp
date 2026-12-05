@@ -591,7 +591,7 @@ int mainUserLogic::onLoopBegin()
         }
         mainInitOKAskMsg msg;
         getServer().sendMsg(msg);
-
+        setState(mainState_waitInitUpdate);
     } while (0);
     return nRet;
 }
@@ -1083,6 +1083,9 @@ int mainUserLogic::ffplay_event_loop()
     int nRet = 0;
     /*for (;;) {*/
     do {
+        if (mainState_OK != state())[[unlikely]] {
+            break;
+        }
         double x;
         refresh_loop_wait_event(cur_stream, &event);
         switch (event.type) {
@@ -1424,4 +1427,17 @@ void  mainUserLogic:: stream_seek(VideoState *is, int64_t pos, int64_t rel, int 
     getServer().sendMsg(ask);
 }
 
-
+/*
+void mainUserLogic:: subNeetUpdateNum()
+{
+    do {
+        if(mainState_waitInitUpdate != state()) {
+            break;
+        }
+        m_neetUpdateNum--;
+        if(m_neetUpdateNum <= 0) {
+            setState(mainState_OK);
+        }
+    } while (0);
+}
+*/

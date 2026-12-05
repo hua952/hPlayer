@@ -14,6 +14,8 @@ public:
     {
         mainState_noWindow,
         mainState_haveWindow,
+        mainState_waitInitUpdate,
+        mainState_OK,
         mainState_willExit,
     };
     mainUserLogic (main& rServer);
@@ -49,9 +51,10 @@ public:
     void  setAudioFreq (int v);
     double  uiPlayPos ();
     void  setUiPlayPos (double v);
+    // void subNeetUpdateNum();
 private:
-    
     double  m_uiPlayPos{0};
+    // char m_neetUpdateNum{2};
     int  m_audioFreq{0};
     int  m_audioChannels{0};
     int frame_drops_late{0};

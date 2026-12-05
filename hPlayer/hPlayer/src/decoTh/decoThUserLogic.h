@@ -14,6 +14,7 @@ public:
     {
         readState_mainNotInit,
         readState_thisNeetInit,
+        readState_waitPlay,
         readState_ok,
         readState_waiteSubExit,
         readState_willExit,
@@ -37,6 +38,7 @@ public:
     bool  pausedCache ();
     void  setPausedCache (bool v);
     int queue_attachments_req{0};
+    AVFormatContext* getIc();
 private:
     bool  m_pausedCache{false};
     decoTh& m_rdecoTh;

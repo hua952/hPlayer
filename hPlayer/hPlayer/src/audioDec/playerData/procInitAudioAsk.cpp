@@ -11,14 +11,25 @@
 
 #include "playerDataRpc.h"
 
-static int sprocInitAudioAsk (audioDecUserLogic& rLogic, audioDec& rServer, const initAudioAsk& rAsk )
+static int sprocInitAudioAsk (audioDecUserLogic& rLogic, audioDec& rServer, const initAudioAsk& rAsk,  initAudioRet& rRet)
 {
 	gInfo("Rec procInitAudioAsk");
     // rLogic.setState(audioDecUserLogic::audioLogicState_thisNeetInit);
-    rLogic.initAudio(rAsk.m_streamIndex);
-    return procPacketFunRetType_del;
+    int nRet = procPacketFunRetType_del;
+    auto ret = rLogic.initAudio(rAsk.m_streamIndex);
+    if(ret < 0) [[unlikely]]{
+        gError("initVideo error ret = "<<ret<<" streamIndex = "<<rAsk.m_streamIndex);
+        rRet.m_result = 1;
+        nRet = procPacketFunRetType_exitNow;
+    } else {
+        rRet.m_result = 0;
+        rRet.m_audioChannels = rLogic.audioTgt().ch_layout.nb_channels;
+        rRet.m_audioFreq = rLogic.audioTgt().freq;
+        rLogic.setState(audioDecUserLogic::audioLogicState_waitPlay);
+    }
+    return nRet;
 }
-int  audioDec::procInitAudioAsk (const initAudioAsk& rAsk )
+int  audioDec::procInitAudioAsk (const initAudioAsk& rAsk,  initAudioRet& rRet)
 {
-    return sprocInitAudioAsk(*(dynamic_cast<audioDecUserLogic*>(getIUserLogicWorker ())), *this,rAsk);
+    return sprocInitAudioAsk(*(dynamic_cast<audioDecUserLogic*>(getIUserLogicWorker ())), *this,rAsk, rRet);
 }

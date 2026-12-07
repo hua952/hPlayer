@@ -57,8 +57,8 @@ public:
     void  setAudioStream (int v);
     int  subtitleStream ();
     void  setSubtitleStream (int v);
-    AVStream*  videoSt ();
-    void  setVideoSt (AVStream* v);
+    //AVStream*  videoSt ();
+    //void  setVideoSt (AVStream* v);
     // AVStream*  audioSt ();
     // void  setAudioSt (AVStream* v);
     int   showMode();
@@ -80,12 +80,13 @@ public:
     const char*  fileName ();
     void  setFileName (const char* v);
     bool  haveAudioStream ();
+    bool  haveVideoStream ();
 private:
     // bool  m_haveAudioStream;
     std::unique_ptr<char[]>  m_fileName;
     int  m_realtime;
     int16_t m_sample_array[SAMPLE_ARRAY_SIZE];
-    AVStream*  m_videoSt{nullptr};
+    // AVStream*  m_videoSt{nullptr};
     // AVStream*  m_audio_st{nullptr};
     int  m_subtitleStream{-1};
     int  m_audioStream{-1};

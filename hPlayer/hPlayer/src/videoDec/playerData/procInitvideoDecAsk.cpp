@@ -22,7 +22,8 @@ static int sprocInitvideoDecAsk (videoDecUserLogic& rLogic, videoDec& rServer, c
         rRet.m_result = 1;
         nRet = procPacketFunRetType_exitNow;
     } else {
-        
+        rRet.m_attached_pic = (uqword)(&rLogic.videoSt()->attached_pic);
+        rRet.m_disposition  = rLogic.videoSt()->disposition;
         rRet.m_result = 0;
         rLogic.setState(videoDecUserLogic::videoDecLogicState_waitPlay);
     }

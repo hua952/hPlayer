@@ -39,6 +39,8 @@
                 <audioStreamIndex dataType="dword"/>
             </ask>
             <ret>
+                <attached_pic dataType="uqword"/>
+                <disposition dataType="dword"/>
                 <result dataType="dword"/>
             </ret>
         </initvideoDec>

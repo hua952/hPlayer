@@ -307,7 +307,7 @@ static void stream_component_close(VideoState *is, int stream_index)
     case AVMEDIA_TYPE_VIDEO:
         //is->video_st = NULL;
         // is->video_stream = -1;
-        rGlobal.setVideoSt(nullptr);
+        // rGlobal.setVideoSt(nullptr);
         rGlobal.setVideoStream(-1);
         break;
     case AVMEDIA_TYPE_SUBTITLE:
@@ -467,7 +467,7 @@ void mainUserLogic::toggle_audio_display()
     int next = rGlobal.showMode();
     do {
         next = (next + 1) % VideoState::SHOW_MODE_NB;
-    } while (next != rGlobal.showMode() && (next == VideoState::SHOW_MODE_VIDEO && !rGlobal.videoSt() || next != VideoState::SHOW_MODE_VIDEO && !rGlobal.haveAudioStream()));
+    } while (next != rGlobal.showMode() && (next == VideoState::SHOW_MODE_VIDEO && !rGlobal.haveVideoStream() || next != VideoState::SHOW_MODE_VIDEO && !rGlobal.haveAudioStream()));
     if (rGlobal.showMode() != next) {
         setForceRefresh(true);
         // is->force_refresh = 1;
@@ -849,7 +849,7 @@ void mainUserLogic::video_display(VideoState *is)
     SDL_RenderClear(renderer);
     if (rGlobal.haveAudioStream() && rGlobal.showMode() != VideoState::SHOW_MODE_VIDEO)
         video_audio_display(is);
-    else if (rGlobal.videoSt())
+    else if (rGlobal.haveVideoStream())
         cpp_video_image_display(is);
     SDL_RenderPresent(renderer);
 }
@@ -885,7 +885,7 @@ void mainUserLogic::cpp_video_refresh(void *opaque, double *remaining_time)
         *remaining_time = FFMIN(*remaining_time, last_vis_time + rdftspeed - time);
     }
 
-    if (rGlobal.videoSt()) {
+    if (rGlobal.haveVideoStream()) {
 retry:
         // if (frame_queue_nb_remaining(&is->pictq) == 0) {
         if (rPictQ.size() == 0) {
@@ -1012,18 +1012,18 @@ display:
             sqsize = 0;
             if (rGlobal.haveAudioStream())
                 aqsize = rAudioPackQ.size(); // is->audioq.size;
-            if (rGlobal.videoSt())
+            if (rGlobal.haveVideoStream())
                 vqsize = rVidPackQ.size();
             /*
             if (subtitle_st)
                 sqsize = rSubPackQ.size();
                 */
             av_diff = 0;
-            if (rGlobal.haveAudioStream() && rGlobal.videoSt()) {
+            if (rGlobal.haveAudioStream() && rGlobal.haveVideoStream()) {
                 // av_diff = get_clock(&is->audclk) - get_clock(&is->vidclk);
                 av_diff = rAudClk.getClock () - rVidClk.getClock ();
             }
-            else if (rGlobal.videoSt()) {
+            else if (rGlobal.haveVideoStream()) {
                 // av_diff = cpp_get_master_clock(is) - get_clock(&is->vidclk);
                 av_diff = cpp_get_master_clock(is) - rVidClk.getClock();
             }
@@ -1034,7 +1034,7 @@ display:
             av_bprintf(&buf,
                       "%7.2f %s:%7.3f fd=%4d aq=%5dKB vq=%5dKB sq=%5dB \r",
                       cpp_get_master_clock(is),
-                      (rGlobal.haveAudioStream() && rGlobal.videoSt()) ? "A-V" : (rGlobal.videoSt() ? "M-V" : (rGlobal.haveAudioStream() ? "M-A" : "   ")),
+                      (rGlobal.haveAudioStream() && rGlobal.haveVideoStream()) ? "A-V" : (rGlobal.haveVideoStream() ? "M-V" : (rGlobal.haveAudioStream() ? "M-A" : "   ")),
                       av_diff,
                       rGlobal.frame_drops_early() + frame_drops_late,
                       aqsize / 1024,

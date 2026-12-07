@@ -142,6 +142,7 @@ void  globalData:: setSubtitleStream (int v)
     m_subtitleStream = v;
 }
 
+/*
 AVStream*  globalData:: videoSt ()
 {
     return m_videoSt;
@@ -151,7 +152,6 @@ void globalData:: setVideoSt (AVStream* v)
 {
     m_videoSt = v;
 }
-/*
 AVStream*  globalData::audioSt ()
 {
     return m_audio_st;
@@ -190,5 +190,10 @@ void  globalData:: setFileName (const char* v)
 bool  globalData:: haveAudioStream ()
 {
     return m_audioStream >= 0;
+}
+
+bool   globalData:: haveVideoStream ()
+{
+    return m_videoStream >= 0;
 }
 

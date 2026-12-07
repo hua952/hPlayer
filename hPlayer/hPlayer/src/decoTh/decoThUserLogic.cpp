@@ -6,6 +6,7 @@
 #include "hPlayerConfig.h"
 #include "playerDataRpc.h"
 #include "loopHandleS.h"
+#include "myAssert.h"
 
 extern "C"
 {
@@ -47,6 +48,7 @@ int decoThUserLogic::onLoopBegin()
 }
 
 /* open a given stream. Return 0 if OK */
+/*
 int  decoThUserLogic:: cpp_stream_component_open_base(int stream_index)
 {
     VideoState *is = getVideoState();
@@ -143,16 +145,11 @@ int  decoThUserLogic:: cpp_stream_component_open_base(int stream_index)
         // is->video_stream = stream_index;
         rGlobal.setVideoStream (stream_index);
         //is->video_st = ic->streams[stream_index];
-        rGlobal.setVideoSt(ic->streams[stream_index]);
+        // rGlobal.setVideoSt(ic->streams[stream_index]);
         if ((ret = cpp_decoder_init(rGlobal.vidDec, avctx, &rGlobal.vidPackQ)) < 0)
             goto fail;
         rGlobal.vidPackQ.start();
-        /*
-        {
-            initvideoDecAskMsg msg;
-            rWork.sendMsg(msg);
-        }
-        */
+        
         queue_attachments_req = 1;
         break;
     case AVMEDIA_TYPE_SUBTITLE:
@@ -170,7 +167,7 @@ out:
 
     return ret;
 }
-
+*/
 int decoThUserLogic::onLoopFrame()
 {
     int nRet = 0;
@@ -245,7 +242,7 @@ int decoThUserLogic::onLoopFrame()
                     rSubPackQ.cleanForSeek();
                     // packet_queue_flush(&is->subtitleq);
                 }
-                if (rGlobal.videoStream() >= 0) {
+                if (rGlobal.haveVideoStreamream() >= 0) {
                     rVidPackQ.cleanForSeek();
                     // packet_queue_flush(&is->videoq);
                 }
@@ -265,8 +262,8 @@ int decoThUserLogic::onLoopFrame()
         }
         */
         if (queue_attachments_req) {
-            if (rGlobal.videoSt() && rGlobal.videoSt()->disposition & AV_DISPOSITION_ATTACHED_PIC) {
-                if ((ret = av_packet_ref(pkt, &rGlobal.videoSt()->attached_pic)) < 0) {
+            if (rGlobal.haveVideoStream() && m_disposition & AV_DISPOSITION_ATTACHED_PIC) {
+                if ((ret = av_packet_ref(pkt, m_attached_pic)) < 0) {
                     // sendExitNtfToSub();
                     rGlobal.setAbort(true);
                     break;
@@ -305,7 +302,7 @@ int decoThUserLogic::onLoopFrame()
             // (!is->audio_st || (is->auddec.finished == is->audioq.serial && frame_queue_nb_remaining(&is->sampq) == 0)) &&
             (!rGlobal.haveAudioStream () || (rAudDec.finished == rAudioPackQ.serial() && rSampQ.size() == 0)) &&
             // (!is->video_st || (is->viddec.finished == is->videoq.serial && frame_queue_nb_remaining(&is->pictq) == 0))) {
-            (!rGlobal.videoSt() || (rDecoder.finished == rVidPackQ.serial() && rPictQ.size() == 0))) {
+            (!rGlobal.haveVideoStream() || (rDecoder.finished == rVidPackQ.serial() && rPictQ.size() == 0))) {
             if (loop != 1 && (!loop || --loop)) {
                 // stream_seek(is, start_time != AV_NOPTS_VALUE ? start_time : 0, 0, 0);
             } else if (autoexit) {
@@ -392,7 +389,7 @@ int decoThUserLogic::onLoopFrame()
             // packet_queue_put(&is->audioq, pkt);
             rAudioPackQ.pushPack (pkt);
         } else if (pkt->stream_index == rGlobal.videoStream() && pkt_in_play_range
-                   && !(rGlobal.videoSt()->disposition & AV_DISPOSITION_ATTACHED_PIC)) {
+                   && !(m_disposition & AV_DISPOSITION_ATTACHED_PIC)) {
             // packet_queue_put(&is->videoq, pkt);
             rVidPackQ.pushPack (pkt);
         } else if (pkt->stream_index == rGlobal.subtitleStream() && pkt_in_play_range) {
@@ -413,6 +410,7 @@ int decoThUserLogic::onLoopEnd()
     int nRet = 0;
     do {
         clean();
+        m_attached_pic = nullptr;
     } while (0);
     return nRet;
 }
@@ -662,10 +660,11 @@ int  decoThUserLogic:: initThis()
 
             queue_attachments_req = 1;
         }
+        myAssert(st_index[AVMEDIA_TYPE_SUBTITLE] < 0);
+        /*
         if (st_index[AVMEDIA_TYPE_SUBTITLE] >= 0) {
             cpp_stream_component_open_base(st_index[AVMEDIA_TYPE_SUBTITLE]);
         }
-        /*
         if (rGlobal.showMode() == VideoState::SHOW_MODE_NONE)
             rGlobal.setShowMode(ret >= 0 ? VideoState::SHOW_MODE_VIDEO : VideoState::SHOW_MODE_RDFT);
         if (rGlobal.videoStream() < 0 && rGlobal.audioStream() < 0) {
@@ -734,5 +733,25 @@ logicWorker& decoThUserLogic:: worker()
 AVFormatContext*  decoThUserLogic:: getIc()
 {
     return m_ic;
+}
+
+AVPacket*  decoThUserLogic:: attached_pic ()
+{
+    return m_attached_pic;
+}
+
+void  decoThUserLogic:: setAttached_pic (AVPacket* v)
+{
+    m_attached_pic = v;
+}
+
+int  decoThUserLogic:: disposition ()
+{
+    return m_disposition;
+}
+
+void  decoThUserLogic:: setDisposition (int v)
+{
+    m_disposition = v;
 }
 

@@ -39,7 +39,13 @@ public:
     void  setPausedCache (bool v);
     int queue_attachments_req{0};
     AVFormatContext* getIc();
+    AVPacket*  attached_pic ();
+    void  setAttached_pic (AVPacket* v);
+    int  disposition ();
+    void  setDisposition (int v);
 private:
+    int  m_disposition{0};
+    AVPacket*  m_attached_pic{nullptr};
     bool  m_pausedCache{false};
     decoTh& m_rdecoTh;
     readState  m_readState {readState_mainNotInit};

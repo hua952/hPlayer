@@ -18,6 +18,8 @@ static int sprocInitvideoDecRet (decoThUserLogic& rLogic, decoTh& rServer, const
     if (rRet.m_result) {
         nRet = procPacketFunRetType_exitNow;
     } else {
+        rLogic.setDisposition (rRet.m_disposition);
+        rLogic.setAttached_pic ((AVPacket*)(rRet.m_attached_pic));
         if (rAsk.m_audioStreamIndex >= 0) {
             initAudioAskMsg  msg;
             auto p = msg.pack();

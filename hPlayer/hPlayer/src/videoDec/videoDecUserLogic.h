@@ -35,6 +35,8 @@ public:
     AVFilterContext*  out_video_filter ();
     void  setOut_video_filter (AVFilterContext* v);
     int  initVideo(int stream_index);
+    AVStream*  videoSt ();
+    void  setVideoSt (AVStream* v);
 private:
     double frame_last_returned_time{0};
     double frame_last_filter_delay{0};
@@ -45,6 +47,7 @@ private:
     AVRational m_frame_rate;
     AVFilterContext* m_filt_out{nullptr};
     AVFilterContext* m_filt_in{nullptr};
+    AVStream*  m_videoSt{nullptr};
     int m_last_w = 0;
     int m_last_h = 0;
     enum AVPixelFormat m_last_format = (enum AVPixelFormat)-2;

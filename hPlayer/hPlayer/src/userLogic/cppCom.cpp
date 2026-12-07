@@ -277,7 +277,7 @@ int cpp_get_master_sync_type(VideoState *is)
 {
     auto& rGlobal = tSingleton<globalData>::single();
     if (rGlobal.av_sync_type() == AV_SYNC_VIDEO_MASTER) {
-        if (rGlobal.videoSt())
+        if (rGlobal.haveVideoStream())
             return AV_SYNC_VIDEO_MASTER;
         else
             return AV_SYNC_AUDIO_MASTER;

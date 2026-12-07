@@ -23,8 +23,8 @@ int videoDecUserLogic::configure_video_filters(AVFilterGraph *graph, VideoState 
     char sws_flags_str[512] = "";
     int ret;
     AVFilterContext *filt_src = NULL, *filt_out = NULL, *last_filter = NULL;
-    AVCodecParameters *codecpar = rGlobal.videoSt()->codecpar;
-    AVRational fr = av_guess_frame_rate(is->ic, rGlobal.videoSt(), NULL);
+    AVCodecParameters *codecpar = videoSt()->codecpar;
+    AVRational fr = av_guess_frame_rate(is->ic, videoSt(), NULL);
     const AVDictionaryEntry *e = NULL;
     int nb_pix_fmts = 0;
     int i, j;
@@ -62,7 +62,7 @@ int videoDecUserLogic::configure_video_filters(AVFilterGraph *graph, VideoState 
     }
 
     par->format              = frame->format;
-    par->time_base           = rGlobal.videoSt()->time_base;
+    par->time_base           = videoSt()->time_base;
     par->width               = frame->width;
     par->height              = frame->height;
     par->sample_aspect_ratio = codecpar->sample_aspect_ratio;
@@ -125,8 +125,8 @@ int videoDecUserLogic::configure_video_filters(AVFilterGraph *graph, VideoState 
         if (sd)
             displaymatrix = (int32_t *)sd->data;
         if (!displaymatrix) {
-            const AVPacketSideData *psd = av_packet_side_data_get(rGlobal.videoSt()->codecpar->coded_side_data,
-                                                                  rGlobal.videoSt()->codecpar->nb_coded_side_data,
+            const AVPacketSideData *psd = av_packet_side_data_get(videoSt()->codecpar->coded_side_data,
+                                                                  videoSt()->codecpar->nb_coded_side_data,
                                                                   AV_PKT_DATA_DISPLAYMATRIX);
             if (psd)
                 displaymatrix = (int32_t *)psd->data;
@@ -172,14 +172,6 @@ videoDecUserLogic::videoDecUserLogic (videoDec& rServer):m_rvideoDec(rServer)
 /* open a given stream. Return 0 if OK */
 int  videoDecUserLogic:: initVideo(int stream_index)
 {
-    /*
-    int nRet = 0;
-    do{
-        setState(videoDecUserLogic::videoDecLogicState_thisNeetInit);
-        setStreamIndex (stream_index);
-    }while(0);
-    return nRet;
-    */
     VideoState *is = getVideoState();
     AVFormatContext *ic = is->ic;
     AVCodecContext *avctx;
@@ -260,7 +252,7 @@ int  videoDecUserLogic:: initVideo(int stream_index)
     ic->streams[stream_index]->discard = AVDISCARD_DEFAULT;
 
     rGlobal.setVideoStream (stream_index);
-    rGlobal.setVideoSt(ic->streams[stream_index]);
+    setVideoSt(ic->streams[stream_index]);
     if ((ret = cpp_decoder_init(rGlobal.vidDec, avctx, &rGlobal.vidPackQ)) < 0)
         goto fail;
     rGlobal.vidPackQ.start();
@@ -304,7 +296,7 @@ int   videoDecUserLogic:: initThis()
         AVRational& frame_rate = m_frame_rate;
 
         frame = av_frame_alloc();
-        frame_rate = av_guess_frame_rate(is->ic, rGlobal.videoSt(), NULL);
+        frame_rate = av_guess_frame_rate(is->ic, videoSt(), NULL);
         if (!frame) {
             nRet = procPacketFunRetType_exitNow;
             break;
@@ -329,9 +321,9 @@ int videoDecUserLogic::cpp_get_video_frame(VideoState *is, AVFrame *frame)
         double dpts = NAN;
 
         if (frame->pts != AV_NOPTS_VALUE)
-            dpts = av_q2d(rGlobal.videoSt()->time_base) * frame->pts;
+            dpts = av_q2d(videoSt()->time_base) * frame->pts;
 
-        frame->sample_aspect_ratio = av_guess_sample_aspect_ratio(is->ic, rGlobal.videoSt(), frame);
+        frame->sample_aspect_ratio = av_guess_sample_aspect_ratio(is->ic, videoSt(), frame);
 
         if (framedrop>0 || (framedrop && cpp_get_master_sync_type(is) != AV_SYNC_VIDEO_MASTER)) {
             if (frame->pts != AV_NOPTS_VALUE) {
@@ -532,6 +524,16 @@ AVFilterContext*  videoDecUserLogic:: out_video_filter ()
 void  videoDecUserLogic:: setOut_video_filter (AVFilterContext* v)
 {
     m_out_video_filter = v;
+}
+
+AVStream*  videoDecUserLogic:: videoSt ()
+{
+    return m_videoSt;
+}
+
+void videoDecUserLogic:: setVideoSt (AVStream* v)
+{
+    m_videoSt = v;
 }
 
 extern "C"

@@ -261,7 +261,7 @@ static void cleanVideoDec()
 static void stream_component_close(VideoState *is, int stream_index)
 {
     auto& rGlobal = tSingleton<globalData>::single();
-    AVFormatContext *ic = is->ic;
+    AVFormatContext *ic = is->pic;
     AVCodecParameters *codecpar;
 
     if (stream_index < 0 || stream_index >= ic->nb_streams)
@@ -332,7 +332,7 @@ void stream_close(VideoState *is)
     if (rGlobal.subtitleStream() >= 0)
         stream_component_close(is, rGlobal.subtitleStream());
 
-    avformat_close_input(&is->ic);
+    avformat_close_input(&is->pic);
 
     // sws_freeContext(is->sub_convert_ctx);
 /*    
@@ -480,12 +480,12 @@ void mainUserLogic::seek_chapter(VideoState *is, int incr)
     int64_t pos = cpp_get_master_clock(is) * AV_TIME_BASE;
     int i;
 
-    if (!is->ic->nb_chapters)
+    if (!is->pic->nb_chapters)
         return;
 
     /* find the current chapter */
-    for (i = 0; i < is->ic->nb_chapters; i++) {
-        AVChapter *ch = is->ic->chapters[i];
+    for (i = 0; i < is->pic->nb_chapters; i++) {
+        AVChapter *ch = is->pic->chapters[i];
         if (av_compare_ts(pos, AV_TIME_BASE_Q, ch->start, ch->time_base) < 0) {
             i--;
             break;
@@ -494,11 +494,11 @@ void mainUserLogic::seek_chapter(VideoState *is, int incr)
 
     i += incr;
     i = FFMAX(i, 0);
-    if (i >= is->ic->nb_chapters)
+    if (i >= is->pic->nb_chapters)
         return;
 
     av_log(NULL, AV_LOG_VERBOSE, "Seeking to chapter %d.\n", i);
-    stream_seek(is, av_rescale_q(is->ic->chapters[i]->start, is->ic->chapters[i]->time_base,
+    stream_seek(is, av_rescale_q(is->pic->chapters[i]->start, is->pic->chapters[i]->time_base,
                                  AV_TIME_BASE_Q), 0, 0);
 }
 
@@ -1153,14 +1153,14 @@ int mainUserLogic::ffplay_event_loop()
                 }
                 break;
             case SDLK_PAGEUP:
-                if (cur_stream->ic->nb_chapters <= 1) {
+                if (cur_stream->pic->nb_chapters <= 1) {
                     incr = 600.0;
                     goto do_seek;
                 }
                 seek_chapter(cur_stream, 1);
                 break;
             case SDLK_PAGEDOWN:
-                if (cur_stream->ic->nb_chapters <= 1) {
+                if (cur_stream->pic->nb_chapters <= 1) {
                     incr = -600.0;
                     goto do_seek;
                 }
@@ -1187,9 +1187,9 @@ int mainUserLogic::ffplay_event_loop()
                             /*pos = frame_queue_last_pos(&cur_stream->sampq);*/
                         }
                         if (pos < 0)
-                            pos = avio_tell(cur_stream->ic->pb);
-                        if (cur_stream->ic->bit_rate)
-                            incr *= cur_stream->ic->bit_rate / 8.0;
+                            pos = avio_tell(cur_stream->pic->pb);
+                        if (cur_stream->pic->bit_rate)
+                            incr *= cur_stream->pic->bit_rate / 8.0;
                         else
                             incr *= 180000.0;
                         pos += incr;
@@ -1199,8 +1199,8 @@ int mainUserLogic::ffplay_event_loop()
                         if (isnan(pos))
                             pos = uiPlayPos ();//(double)cur_stream->seek_pos / AV_TIME_BASE;
                         pos += incr;
-                        if (cur_stream->ic->start_time != AV_NOPTS_VALUE && pos < cur_stream->ic->start_time / (double)AV_TIME_BASE)
-                            pos = cur_stream->ic->start_time / (double)AV_TIME_BASE;
+                        if (cur_stream->pic->start_time != AV_NOPTS_VALUE && pos < cur_stream->pic->start_time / (double)AV_TIME_BASE)
+                            pos = cur_stream->pic->start_time / (double)AV_TIME_BASE;
                         stream_seek(cur_stream, (int64_t)(pos * AV_TIME_BASE), (int64_t)(incr * AV_TIME_BASE), 0);
                     }
                 break;
@@ -1240,14 +1240,14 @@ int mainUserLogic::ffplay_event_loop()
                     break;
                 x = event.motion.x;
             }
-                if (seek_by_bytes || cur_stream->ic->duration <= 0) {
-                    uint64_t size =  avio_size(cur_stream->ic->pb);
+                if (seek_by_bytes || cur_stream->pic->duration <= 0) {
+                    uint64_t size =  avio_size(cur_stream->pic->pb);
                     stream_seek(cur_stream, size*x/width(), 0, 1);
                 } else {
                     int64_t ts;
                     int ns, hh, mm, ss;
                     int tns, thh, tmm, tss;
-                    tns  = cur_stream->ic->duration / 1000000LL;
+                    tns  = cur_stream->pic->duration / 1000000LL;
                     thh  = tns / 3600;
                     tmm  = (tns % 3600) / 60;
                     tss  = (tns % 60);
@@ -1259,9 +1259,9 @@ int mainUserLogic::ffplay_event_loop()
                     av_log(NULL, AV_LOG_INFO,
                            "Seek to %2.0f%% (%2d:%02d:%02d) of total duration (%2d:%02d:%02d)       \n", frac*100,
                             hh, mm, ss, thh, tmm, tss);
-                    ts = frac * cur_stream->ic->duration;
-                    if (cur_stream->ic->start_time != AV_NOPTS_VALUE)
-                        ts += cur_stream->ic->start_time;
+                    ts = frac * cur_stream->pic->duration;
+                    if (cur_stream->pic->start_time != AV_NOPTS_VALUE)
+                        ts += cur_stream->pic->start_time;
                     stream_seek(cur_stream, ts, 0, 0);
                 }
             break;

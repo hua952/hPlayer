@@ -24,7 +24,7 @@ int videoDecUserLogic::configure_video_filters(AVFilterGraph *graph, VideoState 
     int ret;
     AVFilterContext *filt_src = NULL, *filt_out = NULL, *last_filter = NULL;
     AVCodecParameters *codecpar = videoSt()->codecpar;
-    AVRational fr = av_guess_frame_rate(is->ic, videoSt(), NULL);
+    AVRational fr = av_guess_frame_rate(m_ic, videoSt(), NULL);
     const AVDictionaryEntry *e = NULL;
     int nb_pix_fmts = 0;
     int i, j;
@@ -170,10 +170,10 @@ videoDecUserLogic::videoDecUserLogic (videoDec& rServer):m_rvideoDec(rServer)
 }
 
 /* open a given stream. Return 0 if OK */
-int  videoDecUserLogic:: initVideo(int stream_index)
+int  videoDecUserLogic:: initVideo(int stream_index, AVFormatContext* ic)
 {
     VideoState *is = getVideoState();
-    AVFormatContext *ic = is->ic;
+    // AVFormatContext *ic = is->pic;
     AVCodecContext *avctx;
     const AVCodec *codec;
     const char *forced_codec_name = NULL;
@@ -266,6 +266,7 @@ int  videoDecUserLogic:: initVideo(int stream_index)
     }
     }
     // is->queue_attachments_req = 1;
+    m_ic = ic;
     goto out;
 
 fail:
@@ -296,7 +297,7 @@ int   videoDecUserLogic:: initThis()
         AVRational& frame_rate = m_frame_rate;
 
         frame = av_frame_alloc();
-        frame_rate = av_guess_frame_rate(is->ic, videoSt(), NULL);
+        frame_rate = av_guess_frame_rate(m_ic, videoSt(), NULL);
         if (!frame) {
             nRet = procPacketFunRetType_exitNow;
             break;
@@ -323,7 +324,7 @@ int videoDecUserLogic::cpp_get_video_frame(VideoState *is, AVFrame *frame)
         if (frame->pts != AV_NOPTS_VALUE)
             dpts = av_q2d(videoSt()->time_base) * frame->pts;
 
-        frame->sample_aspect_ratio = av_guess_sample_aspect_ratio(is->ic, videoSt(), frame);
+        frame->sample_aspect_ratio = av_guess_sample_aspect_ratio(m_ic, videoSt(), frame);
 
         if (framedrop>0 || (framedrop && cpp_get_master_sync_type(is) != AV_SYNC_VIDEO_MASTER)) {
             if (frame->pts != AV_NOPTS_VALUE) {

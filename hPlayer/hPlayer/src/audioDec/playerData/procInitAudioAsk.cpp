@@ -16,7 +16,7 @@ static int sprocInitAudioAsk (audioDecUserLogic& rLogic, audioDec& rServer, cons
 	gInfo("Rec procInitAudioAsk");
     // rLogic.setState(audioDecUserLogic::audioLogicState_thisNeetInit);
     int nRet = procPacketFunRetType_del;
-    auto ret = rLogic.initAudio(rAsk.m_streamIndex);
+    auto ret = rLogic.initAudio(rAsk.m_streamIndex, (AVFormatContext*)(rAsk.m_ic));
     if(ret < 0) [[unlikely]]{
         gError("initVideo error ret = "<<ret<<" streamIndex = "<<rAsk.m_streamIndex);
         rRet.m_result = 1;

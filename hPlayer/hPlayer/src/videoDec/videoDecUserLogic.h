@@ -34,7 +34,7 @@ public:
     void  setIn_video_filter (AVFilterContext* v);
     AVFilterContext*  out_video_filter ();
     void  setOut_video_filter (AVFilterContext* v);
-    int  initVideo(int stream_index);
+    int  initVideo(int stream_index, AVFormatContext* ic);
     AVStream*  videoSt ();
     void  setVideoSt (AVStream* v);
 private:
@@ -42,6 +42,7 @@ private:
     double frame_last_filter_delay{0};
     AVFilterContext*  m_out_video_filter{nullptr};
     AVFilterContext*  m_in_video_filter{nullptr};
+    AVFormatContext* m_ic = nullptr;
     AVFrame* m_frame {nullptr};
     AVFilterGraph* m_graph {nullptr};
     AVRational m_frame_rate;

@@ -35,7 +35,7 @@ public:
 
     int audio_decode_frame(VideoState *is);
     logicWorker&  worker() override;
-    int  initAudio(int stream_index);
+    int  initAudio(int stream_index, AVFormatContext* ic);
 
     struct AudioParams& audioTgt();
     uint8_t*  audio_buf ();

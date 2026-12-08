@@ -403,11 +403,11 @@ static int audio_open(void *opaque, AVChannelLayout *wanted_channel_layout, int 
 
 
 /* open a given stream. Return 0 if OK */
-int  audioDecUserLogic:: initAudio(int stream_index)
+int  audioDecUserLogic:: initAudio(int stream_index, AVFormatContext* ic)
 {
     VideoState *is = getVideoState();
     logicWorker& rWork = worker();
-    AVFormatContext *ic = is->ic;
+    // AVFormatContext *ic = is->pic;
     AVCodecContext *avctx;
     const AVCodec *codec;
     const char *forced_codec_name = NULL;
@@ -534,7 +534,7 @@ int  audioDecUserLogic:: initAudio(int stream_index)
 
         if ((ret = cpp_decoder_init(rAudDec, avctx, &rAudioPackQ)) < 0)
             goto fail;
-        if (is->ic->iformat->flags & AVFMT_NOTIMESTAMPS) {
+        if (is->pic->iformat->flags & AVFMT_NOTIMESTAMPS) {
             rAudDec.start_pts = audioSt()->start_time;
             rAudDec.start_pts_tb = audioSt()->time_base;
         }

@@ -16,7 +16,7 @@ static int sprocInitvideoDecAsk (videoDecUserLogic& rLogic, videoDec& rServer, c
 	gInfo("Rec procInitvideoDecAsk");
     int nRet = procPacketFunRetType_del;
     // rLogic.setState(videoDecUserLogic::videoDecLogicState_thisNeetInit);
-    auto ret = rLogic.initVideo(rAsk.m_streamIndex);
+    auto ret = rLogic.initVideo(rAsk.m_streamIndex, (AVFormatContext*)(rAsk.m_ic));
     if(ret < 0) [[unlikely]]{
         gError("initVideo error ret = "<<ret<<" streamIndex = "<<rAsk.m_streamIndex);
         rRet.m_result = 1;

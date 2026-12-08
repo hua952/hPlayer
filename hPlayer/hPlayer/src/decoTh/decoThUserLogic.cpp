@@ -524,7 +524,7 @@ int  decoThUserLogic:: initThis()
             nRet = procPacketFunRetType_exitNow;
             break;
         }
-        is->ic = ic;
+        is->pic = ic;
 
         if (genpts)
             ic->flags |= AVFMT_FLAG_GENPTS;
@@ -656,6 +656,7 @@ int  decoThUserLogic:: initThis()
             auto p = msg.pack();
             p->m_streamIndex = st_index[AVMEDIA_TYPE_VIDEO];
             p->m_audioStreamIndex = st_index[AVMEDIA_TYPE_AUDIO];
+            p->m_ic = (uqword)ic;
             getServer().sendMsg(msg);
 
             queue_attachments_req = 1;
@@ -696,7 +697,7 @@ void decoThUserLogic:: clean()
 {
     do {
         VideoState *is = getVideoState();
-        if (m_ic && !is->ic) {
+        if (m_ic && !is->pic) {
             avformat_close_input(&m_ic);
         }
         av_packet_free(&m_pkt);

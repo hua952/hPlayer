@@ -15,7 +15,8 @@ static int sprocInitvideoDecRet (decoThUserLogic& rLogic, decoTh& rServer, const
 {
     gInfo("Rec procInitvideoDecRet");
     auto nRet = procPacketFunRetType_del;
-    if (rRet.m_result) {
+    auto ic = rLogic.getIc();
+    if (rRet.m_result || !ic) {
         nRet = procPacketFunRetType_exitNow;
     } else {
         rLogic.setDisposition (rRet.m_disposition);
@@ -24,14 +25,12 @@ static int sprocInitvideoDecRet (decoThUserLogic& rLogic, decoTh& rServer, const
             initAudioAskMsg  msg;
             auto p = msg.pack();
             p->m_streamIndex = rAsk.m_audioStreamIndex;
+            p->m_ic = (uqword)(ic);
             rServer.sendMsg(msg);
         } else {
             decUpdateToMainAskMsg  upMsg;
             auto upPack = upMsg.pack();
-            auto ic = rLogic.getIc();
-            if (ic ) {
-                upPack->m_max_frame_duration = (ic->iformat->flags & AVFMT_TS_DISCONT) ? 10.0 : 3600.0;
-            }
+            upPack->m_max_frame_duration = (ic->iformat->flags & AVFMT_TS_DISCONT) ? 10.0 : 3600.0;
             upPack->m_audioChannels = 0;
             upPack->m_audioFreq = 0;
             rServer.sendMsg(upMsg);

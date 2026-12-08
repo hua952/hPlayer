@@ -483,7 +483,7 @@ int  audioDecUserLogic:: initAudio(int stream_index, AVFormatContext* ic)
     if (ret < 0)
         goto fail;
 
-    is->eof = 0;
+    // is->eof = 0;
     ic->streams[stream_index]->discard = AVDISCARD_DEFAULT;
             AVFilterContext *sink;
 

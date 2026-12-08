@@ -60,7 +60,7 @@ static int sprocSeekPosAsk (decoThUserLogic& rLogic, decoTh& rServer, const seek
     }
     rLogic.queue_attachments_req = 1;
     // rRet.m_realPos = 
-    is->eof = 0;
+    // is->eof = 0;
     /*
        if (pausedCache())
        step_to_next_frame(is);

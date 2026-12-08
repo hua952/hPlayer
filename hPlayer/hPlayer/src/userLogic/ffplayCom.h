@@ -121,10 +121,11 @@ enum {
 };
 
 typedef struct VideoState {
-    /*const AVInputFormat *iformat;*/
-    /*int force_refresh;*/
-    /*int paused;*/
-    /*int last_paused;
+/*
+    const AVInputFormat *iformat;
+    int force_refresh;
+    int paused;
+    int last_paused;
     int queue_attachments_req;
     int seek_req;
     int seek_flags;
@@ -185,9 +186,7 @@ typedef struct VideoState {
     AVStream *video_st;
     double max_frame_duration;      // maximum duration of a frame - above this, we consider the jump a timestamp discontinuity
     struct SwsContext *sub_convert_ctx;
-    */
     int eof;
-    /*
     char *filename;
     int width, height, xleft, ytop;
     int step;
@@ -198,9 +197,10 @@ typedef struct VideoState {
     AVFilterContext *in_audio_filter;   // the first filter in the audio chain
     AVFilterContext *out_audio_filter;  // the last filter in the audio chain
     AVFilterGraph *agraph;              // audio filter graph
-    int last_video_stream, last_audio_stream, last_subtitle_stream;*/
+    int last_video_stream, last_audio_stream, last_subtitle_stream;
+*/
+    int a;
 } VideoState;
-
 extern const AVInputFormat *file_iformat;
 extern const char *input_filename;
 extern const char *window_title;

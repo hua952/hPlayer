@@ -323,7 +323,7 @@ int decoThUserLogic::onLoopFrame()
         }
         ret = av_read_frame(ic, pkt);
         if (ret < 0) {
-            if ((ret == AVERROR_EOF || avio_feof(ic->pb)) && !is->eof) {
+            if ((ret == AVERROR_EOF || avio_feof(ic->pb))/* && !is->eof*/) {
                 /*
                 if (is->video_stream >= 0) {
                     pkt->stream_index = is->video_stream;
@@ -353,7 +353,7 @@ int decoThUserLogic::onLoopFrame()
                     // packet_queue_put_nullpacket(&is->subtitleq, pkt, is->subtitle_stream);
                 }
                 */
-                is->eof = 1;
+                // is->eof = 1;
             }
             if (ic->pb && ic->pb->error) {
                 /*
@@ -375,7 +375,7 @@ int decoThUserLogic::onLoopFrame()
             */
             break;
         } else {
-            is->eof = 0;
+            // is->eof = 0;
         }
         /* check if packet is in play range specified by user, then queue, otherwise discard */
         auto stream_start_time = ic->streams[pkt->stream_index]->start_time;
@@ -477,7 +477,7 @@ int  decoThUserLogic:: initThis()
         }
 */
         memset(st_index, -1, sizeof(st_index));
-        is->eof = 0;
+        // is->eof = 0;
 
         pkt = av_packet_alloc();
         if (!pkt) {

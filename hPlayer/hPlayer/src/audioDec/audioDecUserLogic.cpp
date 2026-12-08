@@ -295,7 +295,7 @@ void audioDecUserLogic::do_sdl_audio_callback(Uint8 *stream, int len)
                setAudio_buf (NULL);
                audio_buf_size = SDL_AUDIO_MIN_BUFFER_SIZE / audioTgt().frame_size * audioTgt().frame_size;
            } else {
-               if (rGlobal.showMode() != VideoState::SHOW_MODE_VIDEO)
+               if (rGlobal.showMode() != SHOW_MODE_VIDEO)
                    update_sample_display(is, (int16_t *)(audio_buf()), audio_size);
                audio_buf_size = audio_size;
            }
@@ -538,8 +538,8 @@ int  audioDecUserLogic:: initAudio(int stream_index, AVFormatContext* ic)
             rAudDec.start_pts = audioSt()->start_time;
             rAudDec.start_pts_tb = audioSt()->time_base;
         }
-        if (rGlobal.showMode() == VideoState::SHOW_MODE_NONE) {
-            rGlobal.setShowMode(ret >= 0 ? VideoState::SHOW_MODE_VIDEO : VideoState::SHOW_MODE_RDFT);
+        if (rGlobal.showMode() ==  SHOW_MODE_NONE) {
+            rGlobal.setShowMode(ret >= 0 ? SHOW_MODE_VIDEO :  SHOW_MODE_RDFT);
         }
         rAudioPackQ.start();
         

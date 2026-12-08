@@ -667,7 +667,7 @@ int  decoThUserLogic:: initThis()
             cpp_stream_component_open_base(st_index[AVMEDIA_TYPE_SUBTITLE]);
         }
         if (rGlobal.showMode() == VideoState::SHOW_MODE_NONE)
-            rGlobal.setShowMode(ret >= 0 ? VideoState::SHOW_MODE_VIDEO : VideoState::SHOW_MODE_RDFT);
+            rGlobal.setShowMode(ret >= 0 ? SHOW_MODE_VIDEO : VideoState::SHOW_MODE_RDFT);
         if (rGlobal.videoStream() < 0 && rGlobal.audioStream() < 0) {
             av_log(NULL, AV_LOG_FATAL, "Failed to open file '%s' or configure filtergraph\n",
                     rGlobal.fileName());

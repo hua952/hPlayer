@@ -73,7 +73,7 @@ int loop = 1;
 int framedrop = -1;
 int infinite_buffer = -1;
 /*enum ShowMode show_mode = SHOW_MODE_NONE;*/
-int show_mode = SHOW_MODE_NONE;
+int show_mode = -1;/*SHOW_MODE_NONE;*/
 const char *audio_codec_name;
 const char *subtitle_codec_name;
 const char *video_codec_name;
@@ -565,13 +565,13 @@ static int opt_sync(void *optctx, const char *opt, const char *arg)
 
 static int opt_show_mode(void *optctx, const char *opt, const char *arg)
 {
-    show_mode = !strcmp(arg, "video") ? SHOW_MODE_VIDEO :
-                !strcmp(arg, "waves") ? SHOW_MODE_WAVES :
-                !strcmp(arg, "rdft" ) ? SHOW_MODE_RDFT  : SHOW_MODE_NONE;
+    show_mode = !strcmp(arg, "video") ? 0:
+                !strcmp(arg, "waves") ? 1:
+                !strcmp(arg, "rdft" ) ? 2: -1;
 
-    if (show_mode == SHOW_MODE_NONE) {
+    if (show_mode == -1) {
         double num;
-        int ret = parse_number(opt, arg, OPT_TYPE_INT, 0, SHOW_MODE_NB-1, &num);
+        int ret = parse_number(opt, arg, OPT_TYPE_INT, 0, 2, &num);
         if (ret < 0)
             return ret;
         show_mode = num;

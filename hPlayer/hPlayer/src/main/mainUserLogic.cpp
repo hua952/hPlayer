@@ -114,7 +114,7 @@ void mainUserLogic::video_audio_display(VideoState *s)
     channels = audioChannels(); //s->audio_tgt.ch_layout.nb_channels;
     nb_display_channels = channels;
     if (!rGlobal.paused()) {
-        int data_used= rGlobal.showMode() == VideoState::SHOW_MODE_WAVES ? width() : (2*nb_freq);
+        int data_used= rGlobal.showMode() ==  SHOW_MODE_WAVES ? width() : (2*nb_freq);
         n = 2 * channels;
         delay = rGlobal.audio_write_buf_size();
         delay /= n;
@@ -131,7 +131,7 @@ void mainUserLogic::video_audio_display(VideoState *s)
             delay = data_used;
 
         i_start= x = compute_mod(rGlobal.sample_array_index() - delay * channels, SAMPLE_ARRAY_SIZE);
-        if (rGlobal.showMode() == VideoState::SHOW_MODE_WAVES) {
+        if (rGlobal.showMode() ==  SHOW_MODE_WAVES) {
             h = INT_MIN;
             for (i = 0; i < 1000; i += channels) {
                 int idx = (SAMPLE_ARRAY_SIZE + x - i) % SAMPLE_ARRAY_SIZE;
@@ -152,7 +152,7 @@ void mainUserLogic::video_audio_display(VideoState *s)
         i_start = last_i_start;
     }
 
-    if (rGlobal.showMode() == VideoState::SHOW_MODE_WAVES) {
+    if (rGlobal.showMode() ==  SHOW_MODE_WAVES) {
         SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
 
         /* total height for one channel */
@@ -204,7 +204,7 @@ void mainUserLogic::video_audio_display(VideoState *s)
         }
         if (err < 0 || !rdft_data) {
             av_log(NULL, AV_LOG_ERROR, "Failed to allocate buffers for RDFT, switching to waves display\n");
-            rGlobal.setShowMode(VideoState::SHOW_MODE_WAVES);
+            rGlobal.setShowMode( SHOW_MODE_WAVES);
         } else {
             float *data_in[2];
             AVComplexFloat *data[2];
@@ -468,8 +468,8 @@ void mainUserLogic::toggle_audio_display()
     auto is = getVideoState();
     int next = rGlobal.showMode();
     do {
-        next = (next + 1) % VideoState::SHOW_MODE_NB;
-    } while (next != rGlobal.showMode() && (next == VideoState::SHOW_MODE_VIDEO && !rGlobal.haveVideoStream() || next != VideoState::SHOW_MODE_VIDEO && !rGlobal.haveAudioStream()));
+        next = (next + 1) %  SHOW_MODE_NB;
+    } while (next != rGlobal.showMode() && (next == SHOW_MODE_VIDEO && !rGlobal.haveVideoStream() || next != SHOW_MODE_VIDEO && !rGlobal.haveAudioStream()));
     if (rGlobal.showMode() != next) {
         setForceRefresh(true);
         // is->force_refresh = 1;
@@ -849,7 +849,7 @@ void mainUserLogic::video_display(VideoState *is)
 
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
     SDL_RenderClear(renderer);
-    if (rGlobal.haveAudioStream() && rGlobal.showMode() != VideoState::SHOW_MODE_VIDEO)
+    if (rGlobal.haveAudioStream() && rGlobal.showMode() !=  SHOW_MODE_VIDEO)
         video_audio_display(is);
     else if (rGlobal.haveVideoStream())
         cpp_video_image_display(is);
@@ -878,7 +878,7 @@ void mainUserLogic::cpp_video_refresh(void *opaque, double *remaining_time)
         cpp_check_external_clock_speed(is);
     }
 
-    if (!display_disable && rGlobal.showMode() != VideoState::SHOW_MODE_VIDEO && rGlobal.haveAudioStream()) {
+    if (!display_disable && rGlobal.showMode() !=  SHOW_MODE_VIDEO && rGlobal.haveAudioStream()) {
         time = av_gettime_relative() / 1000000.0;
         if (forceRefresh() || last_vis_time + rdftspeed < time) {
             video_display(is);
@@ -994,8 +994,8 @@ retry:
         }
 display:
         /* display picture */
-        // if (!display_disable && is->force_refresh && is->show_mode == VideoState::SHOW_MODE_VIDEO && is->pictq.rindex_shown)
-        if (!display_disable && forceRefresh() && rGlobal.showMode() == VideoState::SHOW_MODE_VIDEO && rPictQ.haveLastFrame())
+        // if (!display_disable && is->force_refresh && is->show_mode ==  SHOW_MODE_VIDEO && is->pictq.rindex_shown)
+        if (!display_disable && forceRefresh() && rGlobal.showMode() ==  SHOW_MODE_VIDEO && rPictQ.haveLastFrame())
             video_display(is);
     }
     // is->force_refresh = 0;
@@ -1069,7 +1069,7 @@ void mainUserLogic::refresh_loop_wait_event(VideoState *is, SDL_Event *event) {
         if (remaining_time > 0.0)
             av_usleep((int64_t)(remaining_time * 1000000.0));
         remaining_time = REFRESH_RATE;
-        if (rGlobal.showMode() != VideoState::SHOW_MODE_NONE && (!rGlobal.paused() || forceRefresh()))
+        if (rGlobal.showMode() !=  SHOW_MODE_NONE && (!rGlobal.paused() || forceRefresh()))
             cpp_video_refresh(is, &remaining_time);
         SDL_PumpEvents();
     }
@@ -1143,7 +1143,7 @@ int mainUserLogic::ffplay_event_loop()
             case SDLK_w:
                 {
                     auto vIdx = rGlobal.vfilterIdx();
-                if (rGlobal.showMode() == VideoState::SHOW_MODE_VIDEO && vIdx < nb_vfilters - 1) {
+                if (rGlobal.showMode() ==  SHOW_MODE_VIDEO && vIdx < nb_vfilters - 1) {
                     if (++vIdx >= nb_vfilters) {
                         vIdx = 0;
                     }

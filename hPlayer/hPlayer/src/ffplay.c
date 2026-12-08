@@ -28,15 +28,12 @@
 
 #include "cmdutils.h"
 
-/*void stream_close(VideoState *is);*/
-void cpp_check_external_clock_speed(VideoState *is);
+void cpp_check_external_clock_speed();
 /*void cpp_video_refresh(void *opaque, double *remaining_time);*/
-double cpp_get_master_clock(VideoState *is);
-int cpp_queue_picture(VideoState *is, AVFrame *src_frame, double pts, double duration, int64_t pos, int serial);
+double cpp_get_master_clock();
+int cpp_queue_picture(AVFrame *src_frame, double pts, double duration, int64_t pos, int serial);
 /*int64_t  cpp_video_frame_queue_last_pos();
 int64_t cpp_audio_frame_queue_last_pos();*/
-/*void cpp_stream_toggle_pause(VideoState *is);*/
-/*void cpp_video_image_display(VideoState *is);*/
 const char program_name[] = "ffplay";
 const int program_birth_year = 2003;
 const AVInputFormat *file_iformat;
@@ -293,38 +290,7 @@ void set_default_window_size(int width, int height, AVRational sar)
     default_width  = rect.w;
     default_height = rect.h;
 }
-/*
-int get_master_sync_type(VideoState *is)
-{
-    if (is->av_sync_type == AV_SYNC_VIDEO_MASTER) {
-        if (is->video_st)
-            return AV_SYNC_VIDEO_MASTER;
-        else
-            return AV_SYNC_AUDIO_MASTER;
-    } else if (is->av_sync_type == AV_SYNC_AUDIO_MASTER) {
-        if (is->audio_st)
-            return AV_SYNC_AUDIO_MASTER;
-        else
-            return AV_SYNC_EXTERNAL_CLOCK;
-    } else {
-        return AV_SYNC_EXTERNAL_CLOCK;
-    }
-}
 
-void stream_seek(VideoState *is, int64_t pos, int64_t rel, int by_bytes)
-{
-    if (!is->seek_req) {
-        is->seek_pos = pos;
-        is->seek_rel = rel;
-        is->seek_flags &= ~AVSEEK_FLAG_BYTE;
-        if (by_bytes)
-            is->seek_flags |= AVSEEK_FLAG_BYTE;
-        is->seek_req = 1;
-        SDL_CondSignal(is->continue_read_thread);
-    }
-    
-}
-*/
 int configure_filtergraph(AVFilterGraph *graph, const char *filtergraph,
                                  AVFilterContext *source_ctx, AVFilterContext *sink_ctx)
 {
@@ -367,153 +333,6 @@ fail:
     avfilter_inout_free(&inputs);
     return ret;
 }
-/*
-int configure_video_filters(AVFilterGraph *graph, VideoState *is, const char *vfilters, AVFrame *frame)
-{
-    enum AVPixelFormat pix_fmts[FF_ARRAY_ELEMS(sdl_texture_format_map)];
-    char sws_flags_str[512] = "";
-    int ret;
-    AVFilterContext *filt_src = NULL, *filt_out = NULL, *last_filter = NULL;
-    AVCodecParameters *codecpar = is->video_st->codecpar;
-    AVRational fr = av_guess_frame_rate(is->ic, is->video_st, NULL);
-    const AVDictionaryEntry *e = NULL;
-    int nb_pix_fmts = 0;
-    int i, j;
-    AVBufferSrcParameters *par = av_buffersrc_parameters_alloc();
-
-    if (!par)
-        return AVERROR(ENOMEM);
-
-    for (i = 0; i < renderer_info.num_texture_formats; i++) {
-        for (j = 0; j < FF_ARRAY_ELEMS(sdl_texture_format_map); j++) {
-            if (renderer_info.texture_formats[i] == sdl_texture_format_map[j].texture_fmt) {
-                pix_fmts[nb_pix_fmts++] = sdl_texture_format_map[j].format;
-                break;
-            }
-        }
-    }
-
-    while ((e = av_dict_iterate(sws_dict, e))) {
-        if (!strcmp(e->key, "sws_flags")) {
-            av_strlcatf(sws_flags_str, sizeof(sws_flags_str), "%s=%s:", "flags", e->value);
-        } else
-            av_strlcatf(sws_flags_str, sizeof(sws_flags_str), "%s=%s:", e->key, e->value);
-    }
-    if (strlen(sws_flags_str))
-        sws_flags_str[strlen(sws_flags_str)-1] = '\0';
-
-    graph->scale_sws_opts = av_strdup(sws_flags_str);
-
-
-    filt_src = avfilter_graph_alloc_filter(graph, avfilter_get_by_name("buffer"),
-                                           "ffplay_buffer");
-    if (!filt_src) {
-        ret = AVERROR(ENOMEM);
-        goto fail;
-    }
-
-    par->format              = frame->format;
-    par->time_base           = is->video_st->time_base;
-    par->width               = frame->width;
-    par->height              = frame->height;
-    par->sample_aspect_ratio = codecpar->sample_aspect_ratio;
-    par->color_space         = frame->colorspace;
-    par->color_range         = frame->color_range;
-    par->frame_rate          = fr;
-    par->hw_frames_ctx = frame->hw_frames_ctx;
-    ret = av_buffersrc_parameters_set(filt_src, par);
-    if (ret < 0)
-        goto fail;
-
-    ret = avfilter_init_dict(filt_src, NULL);
-    if (ret < 0)
-        goto fail;
-
-    filt_out = avfilter_graph_alloc_filter(graph, avfilter_get_by_name("buffersink"),
-                                           "ffplay_buffersink");
-    if (!filt_out) {
-        ret = AVERROR(ENOMEM);
-        goto fail;
-    }
-
-    if ((ret = av_opt_set_array(filt_out, "pixel_formats", AV_OPT_SEARCH_CHILDREN,
-                                0, nb_pix_fmts, AV_OPT_TYPE_PIXEL_FMT, pix_fmts)) < 0)
-        goto fail;
-    if (!vk_renderer &&
-        (ret = av_opt_set_array(filt_out, "colorspaces", AV_OPT_SEARCH_CHILDREN,
-                                0, FF_ARRAY_ELEMS(sdl_supported_color_spaces),
-                                AV_OPT_TYPE_INT, sdl_supported_color_spaces)) < 0)
-        goto fail;
-
-    ret = avfilter_init_dict(filt_out, NULL);
-    if (ret < 0)
-        goto fail;
-
-    last_filter = filt_out;
-
-#define INSERT_FILT(name, arg) do {                                          \
-    AVFilterContext *filt_ctx;                                               \
-                                                                             \
-    ret = avfilter_graph_create_filter(&filt_ctx,                            \
-                                       avfilter_get_by_name(name),           \
-                                       "ffplay_" name, arg, NULL, graph);    \
-    if (ret < 0)                                                             \
-        goto fail;                                                           \
-                                                                             \
-    ret = avfilter_link(filt_ctx, 0, last_filter, 0);                        \
-    if (ret < 0)                                                             \
-        goto fail;                                                           \
-                                                                             \
-    last_filter = filt_ctx;                                                  \
-} while (0)
-
-    if (autorotate) {
-        double theta = 0.0;
-        int32_t *displaymatrix = NULL;
-        AVFrameSideData *sd = av_frame_get_side_data(frame, AV_FRAME_DATA_DISPLAYMATRIX);
-        if (sd)
-            displaymatrix = (int32_t *)sd->data;
-        if (!displaymatrix) {
-            const AVPacketSideData *psd = av_packet_side_data_get(is->video_st->codecpar->coded_side_data,
-                                                                  is->video_st->codecpar->nb_coded_side_data,
-                                                                  AV_PKT_DATA_DISPLAYMATRIX);
-            if (psd)
-                displaymatrix = (int32_t *)psd->data;
-        }
-        theta = get_rotation(displaymatrix);
-
-        if (fabs(theta - 90) < 1.0) {
-            INSERT_FILT("transpose", displaymatrix[3] > 0 ? "cclock_flip" : "clock");
-        } else if (fabs(theta - 180) < 1.0) {
-            if (displaymatrix[0] < 0)
-                INSERT_FILT("hflip", NULL);
-            if (displaymatrix[4] < 0)
-                INSERT_FILT("vflip", NULL);
-        } else if (fabs(theta - 270) < 1.0) {
-            INSERT_FILT("transpose", displaymatrix[3] < 0 ? "clock_flip" : "cclock");
-        } else if (fabs(theta) > 1.0) {
-            char rotate_buf[64];
-            snprintf(rotate_buf, sizeof(rotate_buf), "%f*PI/180", theta);
-            INSERT_FILT("rotate", rotate_buf);
-        } else {
-            if (displaymatrix && displaymatrix[4] < 0)
-                INSERT_FILT("vflip", NULL);
-        }
-    }
-
-    if ((ret = configure_filtergraph(graph, vfilters, filt_src, last_filter)) < 0)
-        goto fail;
-
-    is->in_video_filter  = filt_src;
-    is->out_video_filter = filt_out;
-
-fail:
-    av_freep(&par);
-    return ret;
-}
-*/
-
-
 
 static int dummy;
 static int opt_width(void *optctx, const char *opt, const char *arg)
@@ -716,17 +535,10 @@ void show_help_default(const char *opt, const char *arg)
            );
 }
 
-static VideoState* sVS = NULL;
-VideoState* getVideoState()
-{
-    return sVS;
-}
-
 int ffplayMain(int argc, char **argv)
 /* int main(int argc, char **argv) */
 {
     int flags, ret;
-    // VideoState *is;
 
     init_dynload();
 
@@ -849,8 +661,8 @@ int ffplayMain(int argc, char **argv)
         }
     }
 
-    sVS = cpp_stream_open(input_filename);
-    if (!sVS) {
+    auto sVS = cpp_stream_open(input_filename);
+    if (sVS) {
         av_log(NULL, AV_LOG_FATAL, "Failed to initialize VideoState!\n");
         do_exit(NULL);
     }

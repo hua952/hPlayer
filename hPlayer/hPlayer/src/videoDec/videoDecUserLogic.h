@@ -19,7 +19,7 @@ public:
         videoDecLogicState_waitPlay,
         videoDecLogicState_ok
     };
-    int configure_video_filters(AVFilterGraph *graph, VideoState *is, const char *vfilters, AVFrame *frame);
+    int configure_video_filters(AVFilterGraph *graph, const char *vfilters, AVFrame *frame);
     videoDecUserLogic (videoDec& rServer);
 	int onLoopBegin() override;
 	int onLoopEnd() override;
@@ -57,5 +57,5 @@ private:
     videoDec& m_rvideoDec;
     videoDecLogicState  m_state{videoDecLogicState_readNotInit};
 private:
-    int cpp_get_video_frame(VideoState *is, AVFrame *frame);
+    int cpp_get_video_frame(AVFrame *frame);
 };

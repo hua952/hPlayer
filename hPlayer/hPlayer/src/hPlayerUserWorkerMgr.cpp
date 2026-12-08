@@ -28,5 +28,5 @@ int hPlayerUserWorkerMgr::initLogicUser (int cArg, char** argS, ForLogicFun* pFo
 
 void hPlayerUserWorkerMgr::onAppExit()
 {
-    do_exit (getVideoState());
+    do_exit ();
 }

@@ -17,7 +17,6 @@ static int sprocSeekPosAsk (decoThUserLogic& rLogic, decoTh& rServer, const seek
 {
 	gInfo("Rec procSeekPosAsk");
 
-    VideoState* is = getVideoState();
     auto& rGlobal = tSingleton<globalData>::single();
     auto& rDecoder = rGlobal.vidDec;
     auto& rVidPackQ = rGlobal.vidPackQ;

@@ -120,8 +120,8 @@ enum {
     AV_SYNC_EXTERNAL_CLOCK, /* synchronize to an external clock */
 };
 
-typedef struct VideoState {
 /*
+typedef struct VideoState {
     const AVInputFormat *iformat;
     int force_refresh;
     int paused;
@@ -198,9 +198,8 @@ typedef struct VideoState {
     AVFilterContext *out_audio_filter;  // the last filter in the audio chain
     AVFilterGraph *agraph;              // audio filter graph
     int last_video_stream, last_audio_stream, last_subtitle_stream;
-*/
-    int a;
 } VideoState;
+*/
 extern const AVInputFormat *file_iformat;
 extern const char *input_filename;
 extern const char *window_title;
@@ -270,24 +269,19 @@ struct TextureFormatEntry {
 extern const struct TextureFormatEntry sdl_texture_format_map[];
 
 
-int ffplay_event_loop(VideoState *cur_stream);
+int ffplay_event_loop();
 int ffplayMain(int argc, char **argv);
-VideoState* getVideoState();
-void do_exit(VideoState *is);
-/*void step_to_next_frame(VideoState *is);*/
+void do_exit();
 int cmp_audio_fmts(enum AVSampleFormat fmt1, int64_t channel_count1,
                    enum AVSampleFormat fmt2, int64_t channel_count2);
-/*int configure_video_filters(AVFilterGraph *graph, VideoState *is, const char *vfilters, AVFrame *frame);*/
-int get_video_frame(VideoState *is, AVFrame *frame);
+int get_video_frame(AVFrame *frame);
 
-/*int configure_audio_filters(VideoState *is, const char *afilters, int force_output_format);*/
-/*int create_hwaccel(AVBufferRef **device_ctx);*/
 void set_default_window_size(int width, int height, AVRational sar);
 /*int is_realtime(AVFormatContext *s);
-void stream_seek(VideoState *is, int64_t pos, int64_t rel, int by_bytes);
+void stream_seek(int64_t pos, int64_t rel, int by_bytes);
 
-/*int get_master_sync_type(VideoState *is);*/
-/*void video_display(VideoState *is);*/
+/*int get_master_sync_type();*/
+/*void video_display();*/
 void calculate_display_rect(SDL_Rect *rect,
                                    int scr_xleft, int scr_ytop, int scr_width, int scr_height,
                                    int pic_width, int pic_height, AVRational pic_sar);
@@ -297,6 +291,6 @@ int realloc_texture(SDL_Texture **texture, Uint32 new_format, int new_width, int
 struct TextureFormatEntry*  getFormatEntry(int* num);
 int configure_filtergraph(AVFilterGraph *graph, const char *filtergraph,
                                  AVFilterContext *source_ctx, AVFilterContext *sink_ctx);
-VideoState* cpp_stream_open(const char *filename);
+int cpp_stream_open(const char *filename);
 
 #endif

@@ -8,7 +8,7 @@
 
 #include "tSingleton.h"
 
-double mainUserLogic::vp_duration(VideoState *is, cppFrame *vp, cppFrame *nextvp) {
+double mainUserLogic::vp_duration(cppFrame *vp, cppFrame *nextvp) {
     if (vp->serial == nextvp->serial) {
         double duration = nextvp->pts - vp->pts;
         if (isnan(duration) || duration <= 0 || duration > max_frame_duration ())
@@ -58,13 +58,13 @@ int64_t cpp_audio_frame_queue_last_pos()
     } while (0);
     return nRet;
 }
-void mainUserLogic::toggle_pause(VideoState *is)
+void mainUserLogic::toggle_pause()
 {
-    cpp_stream_toggle_pause(is);
+    cpp_stream_toggle_pause();
     setStep(0);
 }
 
-static void toggle_mute(VideoState *is)
+static void toggle_mute()
 {
 
     auto& rGlobal = tSingleton<globalData>::single();
@@ -72,7 +72,7 @@ static void toggle_mute(VideoState *is)
     // is->muted = !is->muted;
 }
 
-static void update_volume(VideoState *is, int sign, double step)
+static void update_volume(int sign, double step)
 {
     auto& rGlobal = tSingleton<globalData>::single();
     auto curV = rGlobal.audioVolume();
@@ -98,7 +98,7 @@ static inline int compute_mod(int a, int b)
     return a < 0 ? a%b + b : a%b;
 }
 
-void mainUserLogic::video_audio_display(VideoState *s)
+void mainUserLogic::video_audio_display()
 {
     int i, i_start, x, y1, y, ys, delay, n, nb_display_channels;
     int ch, channels, h, h2;
@@ -258,7 +258,7 @@ static void cleanVideoDec()
     av_packet_free(&rDecoder.pkt);
     avcodec_free_context(&rDecoder.avctx);
 }
-static void stream_component_close(VideoState *is, int stream_index)
+static void stream_component_close(int stream_index)
 {
     auto& rGlobal = tSingleton<globalData>::single();
     AVFormatContext *ic = rGlobal.getIc(); // is->pic;
@@ -321,40 +321,29 @@ static void stream_component_close(VideoState *is, int stream_index)
 }
 extern "C"
 {
-void stream_close(VideoState *is)
+void stream_close()
 {
     
     auto& rGlobal = tSingleton<globalData>::single();
     if (rGlobal.audioStream() >= 0)
-        stream_component_close(is, rGlobal.audioStream());
+        stream_component_close(rGlobal.audioStream());
     if (rGlobal.videoStream() >= 0)
-        stream_component_close(is, rGlobal.videoStream());
+        stream_component_close(rGlobal.videoStream());
     if (rGlobal.subtitleStream() >= 0)
-        stream_component_close(is, rGlobal.subtitleStream());
+        stream_component_close(rGlobal.subtitleStream());
 
     auto ic = rGlobal.getIc();
     avformat_close_input(&ic);
     rGlobal.setIc(nullptr);
 
-    // sws_freeContext(is->sub_convert_ctx);
-/*    
-    av_free(is->filename);
-    if (is->vis_texture)
-        SDL_DestroyTexture(is->vis_texture);
-    if (is->vid_texture)
-        SDL_DestroyTexture(is->vid_texture);
-    if (is->sub_texture)
-        SDL_DestroyTexture(is->sub_texture);
-        */
-    av_free(is);
 }
 } //extern "C"
 
-void do_exit(VideoState *is)
+void do_exit()
 {
-    if (is) {
-        stream_close(is);
-    }
+    //if () {
+        stream_close();
+    //}
     if (renderer)
         SDL_DestroyRenderer(renderer);
     if (vk_renderer)
@@ -456,7 +445,7 @@ static void stream_cycle_channel(VideoState *is, int codec_type)
 }
 */
 
-static void toggle_full_screen(VideoState *is)
+static void toggle_full_screen()
 {
     is_full_screen = !is_full_screen;
     SDL_SetWindowFullscreen(window, is_full_screen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
@@ -465,7 +454,6 @@ static void toggle_full_screen(VideoState *is)
 void mainUserLogic::toggle_audio_display()
 {
     auto& rGlobal = tSingleton<globalData>::single();
-    auto is = getVideoState();
     int next = rGlobal.showMode();
     do {
         next = (next + 1) %  SHOW_MODE_NB;
@@ -477,9 +465,9 @@ void mainUserLogic::toggle_audio_display()
     }
 }
 
-void mainUserLogic::seek_chapter(VideoState *is, int incr)
+void mainUserLogic::seek_chapter( int incr)
 {
-    int64_t pos = cpp_get_master_clock(is) * AV_TIME_BASE;
+    int64_t pos = cpp_get_master_clock() * AV_TIME_BASE;
     int i;
     auto ic = getIc();
     if (!ic->nb_chapters)
@@ -500,22 +488,22 @@ void mainUserLogic::seek_chapter(VideoState *is, int incr)
         return;
 
     av_log(NULL, AV_LOG_VERBOSE, "Seeking to chapter %d.\n", i);
-    stream_seek(is, av_rescale_q(ic->chapters[i]->start, ic->chapters[i]->time_base,
+    stream_seek(av_rescale_q(ic->chapters[i]->start, ic->chapters[i]->time_base,
                                  AV_TIME_BASE_Q), 0, 0);
 }
 
-double mainUserLogic::cpp_compute_target_delay(double delay, VideoState *is)
+double mainUserLogic::cpp_compute_target_delay(double delay)
 {
     double sync_threshold, diff = 0;
     auto& rGlobal = tSingleton<globalData>::single();
     auto& rVidClk = rGlobal.vidClk;
 
     /* update delay to follow master synchronisation source */
-    if (cpp_get_master_sync_type(is) != AV_SYNC_VIDEO_MASTER) {
+    if (cpp_get_master_sync_type() != AV_SYNC_VIDEO_MASTER) {
         /* if video is slave, we try to correct big delays by
            duplicating or deleting a frame */
         // diff = get_clock(&is->vidclk) - cpp_get_master_clock(is);
-        diff = rVidClk.getClock() - cpp_get_master_clock(is);
+        diff = rVidClk.getClock() - cpp_get_master_clock();
 
         /* skip or repeat frame. We take into account the
            delay to compute the threshold. I still don't know
@@ -537,7 +525,7 @@ double mainUserLogic::cpp_compute_target_delay(double delay, VideoState *is)
     return delay;
 }
 
-void mainUserLogic::cpp_stream_toggle_pause(VideoState *is)
+void mainUserLogic::cpp_stream_toggle_pause()
 {
 
     auto& rGlobal = tSingleton<globalData>::single();
@@ -567,12 +555,12 @@ void mainUserLogic::cpp_stream_toggle_pause(VideoState *is)
 }
 
 
-void mainUserLogic::step_to_next_frame(VideoState *is)
+void mainUserLogic::step_to_next_frame()
 {
     /* if the stream is paused unpause it, then step */
     auto& rGlobal = tSingleton<globalData>::single();
     if (rGlobal.paused())
-        cpp_stream_toggle_pause(is);
+        cpp_stream_toggle_pause();
     setStep(1);
 }
 
@@ -586,11 +574,6 @@ int mainUserLogic::onLoopBegin()
 {
     int nRet = 0;
     do {
-        auto is = getVideoState();
-        if (!is) [[unlikely]]{
-            nRet = procPacketFunRetType_exitAfterLoop;
-            break;
-        }
         mainInitOKAskMsg msg;
         getServer().sendMsg(msg);
         setState(mainState_waitInitUpdate);
@@ -650,7 +633,6 @@ int mainUserLogic::onLoopEnd()
     return nRet;
 }
 /* handle an event sent by the GUI */
-/*static void event_loop(VideoState *cur_stream)*/
 
 
 
@@ -677,32 +659,8 @@ void        mainUserLogic:: clean()
     do {
     } while (0);
 }
-/*
-static double compute_target_delay(double delay, VideoState *is)
-{
-    double sync_threshold, diff = 0;
 
-    auto& rGlobal = tSingleton<globalData>::single();
-    auto& rVidClk = rGlobal.vidClk;
-    if (cpp_get_master_sync_type(is) != AV_SYNC_VIDEO_MASTER) {
-        diff = rVidClk.getClock() - cpp_get_master_clock(is);
-        sync_threshold = FFMAX(AV_SYNC_THRESHOLD_MIN, FFMIN(AV_SYNC_THRESHOLD_MAX, delay));
-        if (!isnan(diff) && fabs(diff) < max_frame_duration ()) {
-            if (diff <= -sync_threshold)
-                delay = FFMAX(0, delay + diff);
-            else if (diff >= sync_threshold && delay > AV_SYNC_FRAMEDUP_THRESHOLD)
-                delay = delay + diff;
-            else if (diff >= sync_threshold)
-                delay = 2 * delay;
-        }
-    }
-    av_log(NULL, AV_LOG_TRACE, "video: delay=%0.3f A-V=%f\n",
-            delay, -diff);
-    return delay;
-}
-*/
-
-static void update_video_pts(VideoState *is, double pts, int serial)
+static void update_video_pts(double pts, int serial)
 {
     /* update current video pts */
     auto& rGlobal = tSingleton<globalData>::single();
@@ -713,7 +671,7 @@ static void update_video_pts(VideoState *is, double pts, int serial)
     cpp_sync_clock_to_slave(rExtclk, rVidClk);
 }
 
-void mainUserLogic::cpp_video_image_display(VideoState *is)
+void mainUserLogic::cpp_video_image_display()
 {
     // Frame *vp;
     // Frame *sp = NULL;
@@ -816,7 +774,7 @@ void mainUserLogic::cpp_video_image_display(VideoState *is)
     }
 }
 
-int mainUserLogic::video_open(VideoState *is)
+int mainUserLogic::video_open()
 {
     int w,h;
 
@@ -841,25 +799,24 @@ int mainUserLogic::video_open(VideoState *is)
 }
 
 /* display the current picture, if any */
-void mainUserLogic::video_display(VideoState *is)
+void mainUserLogic::video_display()
 {
     auto& rGlobal = tSingleton<globalData>::single();
     if (!width())
-        video_open(is);
+        video_open();
 
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
     SDL_RenderClear(renderer);
     if (rGlobal.haveAudioStream() && rGlobal.showMode() !=  SHOW_MODE_VIDEO)
-        video_audio_display(is);
+        video_audio_display();
     else if (rGlobal.haveVideoStream())
-        cpp_video_image_display(is);
+        cpp_video_image_display();
     SDL_RenderPresent(renderer);
 }
 
 
 void mainUserLogic::cpp_video_refresh(void *opaque, double *remaining_time)
 {
-    VideoState *is = (VideoState *)opaque;
     double time;
 
     auto& rGlobal = tSingleton<globalData>::single();
@@ -873,15 +830,15 @@ void mainUserLogic::cpp_video_refresh(void *opaque, double *remaining_time)
     auto& rSubPackQ = rGlobal.m_subPackQ;
 
     cppFrame *sp, *sp2;
-    if (!rGlobal.paused() && cpp_get_master_sync_type(is) == AV_SYNC_EXTERNAL_CLOCK && rGlobal.realtime()) {
+    if (!rGlobal.paused() && cpp_get_master_sync_type() == AV_SYNC_EXTERNAL_CLOCK && rGlobal.realtime()) {
         /*check_external_clock_speed(is);*/
-        cpp_check_external_clock_speed(is);
+        cpp_check_external_clock_speed();
     }
 
     if (!display_disable && rGlobal.showMode() !=  SHOW_MODE_VIDEO && rGlobal.haveAudioStream()) {
         time = av_gettime_relative() / 1000000.0;
         if (forceRefresh() || last_vis_time + rdftspeed < time) {
-            video_display(is);
+            video_display();
             last_vis_time = time;
         }
         *remaining_time = FFMIN(*remaining_time, last_vis_time + rdftspeed - time);
@@ -915,8 +872,8 @@ retry:
                 goto display;
 
             /* compute nominal last_duration */
-            last_duration = vp_duration(is, lastvp, vp);
-            delay = cpp_compute_target_delay(last_duration, is);
+            last_duration = vp_duration(lastvp, vp);
+            delay = cpp_compute_target_delay(last_duration);
 
             time= av_gettime_relative()/1000000.0;
             if (time < frame_timer + delay) {
@@ -930,15 +887,15 @@ retry:
 
             // SDL_LockMutex(is->pictq.mutex);
             if (!isnan(vp->pts))
-                update_video_pts(is, vp->pts, vp->serial);
+                update_video_pts(vp->pts, vp->serial);
             // SDL_UnlockMutex(is->pictq.mutex);
 
             // if (frame_queue_nb_remaining(&is->pictq) > 1) {
             if (rPictQ.size() > 1) {
                 // Frame *nextvp = frame_queue_peek_next(&is->pictq);
                 auto nextvp = rPictQ.nextFrame();
-                duration = vp_duration(is, vp, nextvp);
-                if(!step() && (framedrop>0 || (framedrop && cpp_get_master_sync_type(is) != AV_SYNC_VIDEO_MASTER)) && time > frame_timer + duration){
+                duration = vp_duration(vp, nextvp);
+                if(!step() && (framedrop>0 || (framedrop && cpp_get_master_sync_type() != AV_SYNC_VIDEO_MASTER)) && time > frame_timer + duration){
                     frame_drops_late++;
                     // frame_queue_next(&is->pictq);
                     rPictQ.popFrame();
@@ -990,13 +947,13 @@ retry:
             //is->force_refresh = 1;
             setForceRefresh (true);
             if (step() && !rGlobal.paused())
-                cpp_stream_toggle_pause(is);
+                cpp_stream_toggle_pause();
         }
 display:
         /* display picture */
         // if (!display_disable && is->force_refresh && is->show_mode ==  SHOW_MODE_VIDEO && is->pictq.rindex_shown)
         if (!display_disable && forceRefresh() && rGlobal.showMode() ==  SHOW_MODE_VIDEO && rPictQ.haveLastFrame())
-            video_display(is);
+            video_display();
     }
     // is->force_refresh = 0;
     setForceRefresh(false);
@@ -1027,15 +984,15 @@ display:
             }
             else if (rGlobal.haveVideoStream()) {
                 // av_diff = cpp_get_master_clock(is) - get_clock(&is->vidclk);
-                av_diff = cpp_get_master_clock(is) - rVidClk.getClock();
+                av_diff = cpp_get_master_clock() - rVidClk.getClock();
             }
             else if (rGlobal.haveAudioStream())
-                av_diff = cpp_get_master_clock(is) - rAudClk.getClock ();
+                av_diff = cpp_get_master_clock() - rAudClk.getClock ();
 
             av_bprint_init(&buf, 0, AV_BPRINT_SIZE_AUTOMATIC);
             av_bprintf(&buf,
                       "%7.2f %s:%7.3f fd=%4d aq=%5dKB vq=%5dKB sq=%5dB \r",
-                      cpp_get_master_clock(is),
+                      cpp_get_master_clock(),
                       (rGlobal.haveAudioStream() && rGlobal.haveVideoStream()) ? "A-V" : (rGlobal.haveVideoStream() ? "M-V" : (rGlobal.haveAudioStream() ? "M-A" : "   ")),
                       av_diff,
                       rGlobal.frame_drops_early() + frame_drops_late,
@@ -1056,7 +1013,7 @@ display:
     }
 }
 
-void mainUserLogic::refresh_loop_wait_event(VideoState *is, SDL_Event *event) {
+void mainUserLogic::refresh_loop_wait_event(SDL_Event *event) {
     double remaining_time = 0.0;
     auto& rGlobal = tSingleton<globalData>::single();
 
@@ -1070,7 +1027,7 @@ void mainUserLogic::refresh_loop_wait_event(VideoState *is, SDL_Event *event) {
             av_usleep((int64_t)(remaining_time * 1000000.0));
         remaining_time = REFRESH_RATE;
         if (rGlobal.showMode() !=  SHOW_MODE_NONE && (!rGlobal.paused() || forceRefresh()))
-            cpp_video_refresh(is, &remaining_time);
+            cpp_video_refresh(nullptr, &remaining_time);
         SDL_PumpEvents();
     }
 }
@@ -1079,7 +1036,7 @@ void mainUserLogic::refresh_loop_wait_event(VideoState *is, SDL_Event *event) {
 int mainUserLogic::ffplay_event_loop()
 {
     auto& rGlobal = tSingleton<globalData>::single();
-    auto cur_stream = getVideoState();
+    // auto cur_stream = getVideoState();
     SDL_Event event;
     double incr, pos, frac;
     int nRet = 0;
@@ -1090,7 +1047,7 @@ int mainUserLogic::ffplay_event_loop()
             break;
         }
         double x;
-        refresh_loop_wait_event(cur_stream, &event);
+        refresh_loop_wait_event(&event);
         switch (event.type) {
         case SDL_KEYDOWN:
             if (exit_on_keydown || event.key.keysym.sym == SDLK_ESCAPE || event.key.keysym.sym == SDLK_q) {
@@ -1103,27 +1060,27 @@ int mainUserLogic::ffplay_event_loop()
                 continue;
             switch (event.key.keysym.sym) {
             case SDLK_f:
-                toggle_full_screen(cur_stream);
+                toggle_full_screen();
                 // cur_stream->force_refresh = 1;
                 setForceRefresh(true);
                 break;
             case SDLK_p:
             case SDLK_SPACE:
-                toggle_pause(cur_stream);
+                toggle_pause();
                 break;
             case SDLK_m:
-                toggle_mute(cur_stream);
+                toggle_mute();
                 break;
             case SDLK_KP_MULTIPLY:
             case SDLK_0:
-                update_volume(cur_stream, 1, SDL_VOLUME_STEP);
+                update_volume(1, SDL_VOLUME_STEP);
                 break;
             case SDLK_KP_DIVIDE:
             case SDLK_9:
-                update_volume(cur_stream, -1, SDL_VOLUME_STEP);
+                update_volume(-1, SDL_VOLUME_STEP);
                 break;
             case SDLK_s: // S: Step to next frame
-                step_to_next_frame(cur_stream);
+                step_to_next_frame();
                 break;
             case SDLK_a:
                 /*stream_cycle_channel(cur_stream, AVMEDIA_TYPE_AUDIO);*/
@@ -1160,14 +1117,14 @@ int mainUserLogic::ffplay_event_loop()
                     incr = 600.0;
                     goto do_seek;
                 }
-                seek_chapter(cur_stream, 1);
+                seek_chapter(1);
                 break;
             case SDLK_PAGEDOWN:
                 if (ic->nb_chapters <= 1) {
                     incr = -600.0;
                     goto do_seek;
                 }
-                seek_chapter(cur_stream, -1);
+                seek_chapter(-1);
                 break;
             case SDLK_LEFT:
                 incr = seek_interval ? -seek_interval : -10.0;
@@ -1196,15 +1153,15 @@ int mainUserLogic::ffplay_event_loop()
                         else
                             incr *= 180000.0;
                         pos += incr;
-                        stream_seek(cur_stream, pos, incr, 1);
+                        stream_seek(pos, incr, 1);
                     } else {
-                        pos = cpp_get_master_clock(cur_stream);
+                        pos = cpp_get_master_clock();
                         if (isnan(pos))
                             pos = uiPlayPos ();//(double)cur_stream->seek_pos / AV_TIME_BASE;
                         pos += incr;
                         if (ic->start_time != AV_NOPTS_VALUE && pos < ic->start_time / (double)AV_TIME_BASE)
                             pos = ic->start_time / (double)AV_TIME_BASE;
-                        stream_seek(cur_stream, (int64_t)(pos * AV_TIME_BASE), (int64_t)(incr * AV_TIME_BASE), 0);
+                        stream_seek((int64_t)(pos * AV_TIME_BASE), (int64_t)(incr * AV_TIME_BASE), 0);
                     }
                 break;
             default:
@@ -1220,7 +1177,7 @@ int mainUserLogic::ffplay_event_loop()
             if (event.button.button == SDL_BUTTON_LEFT) {
                 static int64_t last_mouse_left_click = 0;
                 if (av_gettime_relative() - last_mouse_left_click <= 500000) {
-                    toggle_full_screen(cur_stream);
+                    toggle_full_screen();
                     // cur_stream->force_refresh = 1;
                     setForceRefresh(true);
                     last_mouse_left_click = 0;
@@ -1245,7 +1202,7 @@ int mainUserLogic::ffplay_event_loop()
             }
                 if (seek_by_bytes || ic->duration <= 0) {
                     uint64_t size =  avio_size(ic->pb);
-                    stream_seek(cur_stream, size*x/width(), 0, 1);
+                    stream_seek(size*x/width(), 0, 1);
                 } else {
                     int64_t ts;
                     int ns, hh, mm, ss;
@@ -1265,7 +1222,7 @@ int mainUserLogic::ffplay_event_loop()
                     ts = frac * ic->duration;
                     if (ic->start_time != AV_NOPTS_VALUE)
                         ts += ic->start_time;
-                    stream_seek(cur_stream, ts, 0, 0);
+                    stream_seek(ts, 0, 0);
                 }
             break;
         case SDL_WINDOWEVENT:
@@ -1414,7 +1371,7 @@ void  mainUserLogic:: setUiPlayPos (double v)
     m_uiPlayPos = v;
 }
 
-void  mainUserLogic:: stream_seek(VideoState *is, int64_t pos, int64_t rel, int by_bytes)
+void  mainUserLogic:: stream_seek(int64_t pos, int64_t rel, int by_bytes)
 {
     seekPosAskMsg ask;
     auto pAsk = ask.pack();

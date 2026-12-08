@@ -6,11 +6,9 @@
 extern "C"
 {
 
-VideoState* cpp_stream_open(const char *filename)
+int cpp_stream_open(const char *filename)
 {
-    static VideoState  s_is;
-    VideoState *is = &s_is;
-
+    int nRet = 0;
     /*
     is->last_video_stream = is->video_stream = -1;
     is->last_audio_stream = is->audio_stream = -1;
@@ -71,17 +69,18 @@ VideoState* cpp_stream_open(const char *filename)
     if (!is->read_tid) {
         av_log(NULL, AV_LOG_FATAL, "SDL_CreateThread(): %s\n", SDL_GetError());
         */
-    return is;
+    return nRet;
 fail:
         // stream_close(is);
-        return NULL;
+        nRet = 1;
+        return nRet;
     /*
     }
     return is;
     */
 }
 
-int cpp_queue_picture(VideoState *is, AVFrame *src_frame, double pts, double duration, int64_t pos, int serial)
+int cpp_queue_picture(AVFrame *src_frame, double pts, double duration, int64_t pos, int serial)
 {
     cppFrame *vp = nullptr;
     auto& rGlobal = tSingleton<globalData>::single();
@@ -114,7 +113,7 @@ int cpp_queue_picture(VideoState *is, AVFrame *src_frame, double pts, double dur
     return 0;
 }
 
-double cpp_get_master_clock(VideoState *is)
+double cpp_get_master_clock()
 {
     double val;
 
@@ -123,7 +122,7 @@ double cpp_get_master_clock(VideoState *is)
     auto& rAudClk = rGlobal.m_audclk;
     auto& rExtclk = rGlobal.m_extclk;
 
-    switch (cpp_get_master_sync_type(is)) {
+    switch (cpp_get_master_sync_type()) {
         case AV_SYNC_VIDEO_MASTER:
             val = rVidClk.getClock();
             break;
@@ -273,7 +272,7 @@ void cpp_sync_clock_to_slave(cppClock& c, cppClock &rSlave)
         c.setClock(slave_clock, rSlave.serial());
 }
 
-int cpp_get_master_sync_type(VideoState *is)
+int cpp_get_master_sync_type()
 {
     auto& rGlobal = tSingleton<globalData>::single();
     if (rGlobal.av_sync_type() == AV_SYNC_VIDEO_MASTER) {

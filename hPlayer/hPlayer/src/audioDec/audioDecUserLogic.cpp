@@ -4,7 +4,7 @@
 #include "cppCom.h"
 #include "tSingleton.h"
 
-int audioDecUserLogic::configure_audio_filters(VideoState *is, const char *afilters, int force_output_format)
+int audioDecUserLogic::configure_audio_filters( const char *afilters, int force_output_format)
 {
     AVFilterContext *filt_asrc = NULL, *filt_asink = NULL;
     char aresample_swr_opts[512] = "";
@@ -78,7 +78,7 @@ end:
 
 /* return the wanted number of samples to get better sync if sync_type is video
  * or external master clock */
-int audioDecUserLogic::synchronize_audio(VideoState *is, int nb_samples)
+int audioDecUserLogic::synchronize_audio( int nb_samples)
 {
     auto& rGlobal = tSingleton<globalData>::single();
     auto& rAudclk = rGlobal.m_audclk;
@@ -86,12 +86,12 @@ int audioDecUserLogic::synchronize_audio(VideoState *is, int nb_samples)
     int wanted_nb_samples = nb_samples;
 
     /* if not master, then we try to remove or add samples to correct the clock */
-    if (cpp_get_master_sync_type(is) != AV_SYNC_AUDIO_MASTER) {
+    if (cpp_get_master_sync_type() != AV_SYNC_AUDIO_MASTER) {
         double diff, avg_diff;
         int min_nb_samples, max_nb_samples;
 
         // diff = get_clock(&is->audclk) - cpp_get_master_clock(is);
-        diff = rAudclk.getClock() - cpp_get_master_clock(is);
+        diff = rAudclk.getClock() - cpp_get_master_clock();
 
         if (!isnan(diff) && fabs(diff) < AV_NOSYNC_THRESHOLD) {
             audio_diff_cum = diff + audio_diff_avg_coef * audio_diff_cum;
@@ -129,7 +129,7 @@ int audioDecUserLogic::synchronize_audio(VideoState *is, int nb_samples)
  * stored in is->audio_buf, with size in bytes given by the return
  * value.
  */
-int audioDecUserLogic::audio_decode_frame(VideoState *is)
+int audioDecUserLogic::audio_decode_frame()
 {
     int data_size, resampled_data_size;
     av_unused double audio_clock0;
@@ -163,7 +163,7 @@ int audioDecUserLogic::audio_decode_frame(VideoState *is)
                                            af->frame->nb_samples,
                                            (AVSampleFormat)(af->frame->format), 1);
 
-    wanted_nb_samples = synchronize_audio(is, af->frame->nb_samples);
+    wanted_nb_samples = synchronize_audio(af->frame->nb_samples);
 
     if (af->frame->format        != audio_src.fmt            ||
         av_channel_layout_compare(&af->frame->ch_layout, &audio_src.ch_layout) ||
@@ -248,7 +248,7 @@ int audioDecUserLogic::audio_decode_frame(VideoState *is)
 }
 
 /* copy samples for viewing in editor window */
-static void update_sample_display(VideoState *is, short *samples, int samples_size)
+static void update_sample_display( short *samples, int samples_size)
 {
     int size, len;
     auto& rGlobal = tSingleton<globalData>::single();
@@ -282,21 +282,20 @@ void audioDecUserLogic::do_sdl_audio_callback(Uint8 *stream, int len)
     auto& rAudClk = rGlobal.m_audclk;
     auto& rExtclk = rGlobal.m_extclk;
 
-    VideoState *is = getVideoState();
     int audio_size, len1;
 
     audio_callback_time = av_gettime_relative();
 
     while (len > 0) {
         if (audio_buf_index >= audio_buf_size) {
-           audio_size = audio_decode_frame(is);
+           audio_size = audio_decode_frame();
            if (audio_size < 0) {
                 /* if error, just output silence */
                setAudio_buf (NULL);
                audio_buf_size = SDL_AUDIO_MIN_BUFFER_SIZE / audioTgt().frame_size * audioTgt().frame_size;
            } else {
                if (rGlobal.showMode() != SHOW_MODE_VIDEO)
-                   update_sample_display(is, (int16_t *)(audio_buf()), audio_size);
+                   update_sample_display((int16_t *)(audio_buf()), audio_size);
                audio_buf_size = audio_size;
            }
            audio_buf_index = 0;
@@ -405,7 +404,6 @@ static int audio_open(void *opaque, AVChannelLayout *wanted_channel_layout, int 
 /* open a given stream. Return 0 if OK */
 int  audioDecUserLogic:: initAudio(int stream_index, AVFormatContext* ic)
 {
-    VideoState *is = getVideoState();
     logicWorker& rWork = worker();
     // AVFormatContext *ic = is->pic;
     AVCodecContext *avctx;
@@ -492,7 +490,7 @@ int  audioDecUserLogic:: initAudio(int stream_index, AVFormatContext* ic)
             if (ret < 0)
                 goto fail;
             audio_filter_src.fmt            = avctx->sample_fmt;
-            if ((ret = configure_audio_filters(is, afilters, 0)) < 0)
+            if ((ret = configure_audio_filters(afilters, 0)) < 0)
                 goto fail;
             sink = out_audio_filter;
             sample_rate    = av_buffersink_get_sample_rate(sink);
@@ -594,7 +592,6 @@ int   audioDecUserLogic:: initThis()
 {
     int   nRet = 0;
     do {
-        VideoState *is = getVideoState ();
         auto& frame = m_frame;
         frame = av_frame_alloc();
 
@@ -638,7 +635,6 @@ int audioDecUserLogic::onLoopFrame()
             break;
         }
         auto& frame = m_frame;
-        VideoState *is = getVideoState ();
         cppFrame *af = nullptr;
         int last_serial = -1;
         int reconfigure;
@@ -690,7 +686,7 @@ int audioDecUserLogic::onLoopFrame()
                 audio_filter_src.freq           = frame->sample_rate;
                 last_serial                         = rDecoder.pkt_serial;
 
-                if ((ret = configure_audio_filters(is, afilters, 1)) < 0) {
+                if ((ret = configure_audio_filters(afilters, 1)) < 0) {
 
                     // funSendNeetMsg ();
                     rGlobal.setAbort(true);
@@ -766,7 +762,6 @@ int audioDecUserLogic::onLoopEnd()
 void   audioDecUserLogic:: clean()
 {
     do {
-        VideoState *is = getVideoState ();
         avfilter_graph_free(&agraph);
         av_frame_free(&m_frame);
 

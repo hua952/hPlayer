@@ -12,7 +12,7 @@ extern "C"
 {
     // #include "ffplayCom.h"
 
-void cpp_check_external_clock_speed(VideoState *is) {
+void cpp_check_external_clock_speed() {
     auto& rGlobal = tSingleton<globalData>::single();
     auto& rVidPackQ = rGlobal.vidPackQ;
     auto& rAudioPackQ = rGlobal.m_audioPackQ;
@@ -51,7 +51,6 @@ int decoThUserLogic::onLoopBegin()
 /*
 int  decoThUserLogic:: cpp_stream_component_open_base(int stream_index)
 {
-    VideoState *is = getVideoState();
     logicWorker& rWork = worker();
     AVFormatContext *ic = is->ic;
     AVCodecContext *avctx;
@@ -197,7 +196,6 @@ int decoThUserLogic::onLoopFrame()
             nRet = procPacketFunRetType_exitNow;
             break;
         }
-        VideoState *is = getVideoState();
         auto& ic = m_ic;
         int& ret = m_ret;
         auto& pkt = m_pkt;
@@ -452,7 +450,6 @@ int  decoThUserLogic:: initThis()
 
     do {
         auto& rGlobal = tSingleton<globalData>::single();
-        VideoState *is = getVideoState();
         auto& ic = m_ic;
         int& ret = m_ret;
         auto& pkt = m_pkt;
@@ -696,7 +693,6 @@ void   decoThUserLogic:: setState(readState  st)
 void decoThUserLogic:: clean()
 {
     do {
-        // VideoState *is = getVideoState();
         if (m_ic) {
             m_ic = nullptr;
             // avformat_close_input(&m_ic);

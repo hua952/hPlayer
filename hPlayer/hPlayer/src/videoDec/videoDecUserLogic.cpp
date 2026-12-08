@@ -12,7 +12,7 @@ static enum AVColorSpace sdl_supported_color_spaces[] = {
 };
 
 
-int videoDecUserLogic::configure_video_filters(AVFilterGraph *graph, VideoState *is, const char *vfilters, AVFrame *frame)
+int videoDecUserLogic::configure_video_filters(AVFilterGraph *graph,  const char *vfilters, AVFrame *frame)
 {
     auto& rGlobal = tSingleton<globalData>::single();
     int enterNum = 0;
@@ -172,7 +172,6 @@ videoDecUserLogic::videoDecUserLogic (videoDec& rServer):m_rvideoDec(rServer)
 /* open a given stream. Return 0 if OK */
 int  videoDecUserLogic:: initVideo(int stream_index, AVFormatContext* ic)
 {
-    VideoState *is = getVideoState();
     // AVFormatContext *ic = is->pic;
     AVCodecContext *avctx;
     const AVCodec *codec;
@@ -291,7 +290,6 @@ int   videoDecUserLogic:: initThis()
 {
     int   nRet = 0;
     do {
-        VideoState *is = getVideoState ();
         auto& rGlobal = tSingleton<globalData>::single();
         auto& frame = m_frame;
         AVRational& frame_rate = m_frame_rate;
@@ -306,7 +304,7 @@ int   videoDecUserLogic:: initThis()
     return nRet;
 }
 
-int videoDecUserLogic::cpp_get_video_frame(VideoState *is, AVFrame *frame)
+int videoDecUserLogic::cpp_get_video_frame( AVFrame *frame)
 {
     int got_picture;
 
@@ -326,9 +324,9 @@ int videoDecUserLogic::cpp_get_video_frame(VideoState *is, AVFrame *frame)
 
         frame->sample_aspect_ratio = av_guess_sample_aspect_ratio(m_ic, videoSt(), frame);
 
-        if (framedrop>0 || (framedrop && cpp_get_master_sync_type(is) != AV_SYNC_VIDEO_MASTER)) {
+        if (framedrop>0 || (framedrop && cpp_get_master_sync_type() != AV_SYNC_VIDEO_MASTER)) {
             if (frame->pts != AV_NOPTS_VALUE) {
-                double diff = dpts - cpp_get_master_clock(is);
+                double diff = dpts - cpp_get_master_clock();
                 if (!isnan(diff) && fabs(diff) < AV_NOSYNC_THRESHOLD &&
                     (diff - frame_last_filter_delay) < 0 &&
                     rDecoder.pkt_serial == rVidPackQ.serial() &&
@@ -354,7 +352,6 @@ int videoDecUserLogic::onLoopFrame()
             nRet = procPacketFunRetType_exitNow;
             break;
         }
-        VideoState *is = getVideoState ();
         auto& frame = m_frame;
         auto& graph = m_graph;
         auto& frame_rate = m_frame_rate;
@@ -390,7 +387,7 @@ int videoDecUserLogic::onLoopFrame()
         if (!rVidPackQ.mabeNeetPush()) {
             break;
         }
-        ret = cpp_get_video_frame(is, frame);
+        ret = cpp_get_video_frame(frame);
         if (ret < 0) {
             break;
         }
@@ -416,7 +413,7 @@ int videoDecUserLogic::onLoopFrame()
                 break;
             }
             graph->nb_threads = filter_nbthreads;
-            if ((ret = configure_video_filters(graph, is, vfilters_list ? vfilters_list[rGlobal.vfilterIdx()] : NULL, frame)) < 0) {
+            if ((ret = configure_video_filters(graph, vfilters_list ? vfilters_list[rGlobal.vfilterIdx()] : NULL, frame)) < 0) {
                 rGlobal.setAbort(true);
                 break;
             }
@@ -459,7 +456,7 @@ int videoDecUserLogic::onLoopFrame()
             duration = (frame_rate.num && frame_rate.den ? av_q2d(tbTemp) : 0);
             pts = (frame->pts == AV_NOPTS_VALUE) ? NAN : frame->pts * av_q2d(tb);
 
-            ret = cpp_queue_picture(is, frame, pts, duration, fd ? fd->pkt_pos : -1, rDecoder.pkt_serial);
+            ret = cpp_queue_picture(frame, pts, duration, fd ? fd->pkt_pos : -1, rDecoder.pkt_serial);
             av_frame_unref(frame);
             if (rVidPackQ.serial() != rDecoder.pkt_serial) {
                 break;

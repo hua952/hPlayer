@@ -33,7 +33,7 @@ public:
     void  clean();
     bufQue&  getBufQue ();
 
-    int audio_decode_frame(VideoState *is);
+    int audio_decode_frame();
     logicWorker&  worker() override;
     int  initAudio(int stream_index, AVFormatContext* ic);
 
@@ -69,6 +69,6 @@ private:
     AVFrame* m_frame {nullptr};
     audioLogicState  m_state{audioLogicState_readNotInit};
 private:
-    int synchronize_audio(VideoState *is, int nb_samples);
-    int configure_audio_filters(VideoState *is, const char *afilters, int force_output_format);
+    int synchronize_audio(int nb_samples);
+    int configure_audio_filters(const char *afilters, int force_output_format);
 };

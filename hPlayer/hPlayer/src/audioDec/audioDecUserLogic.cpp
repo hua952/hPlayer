@@ -534,7 +534,7 @@ int  audioDecUserLogic:: initAudio(int stream_index, AVFormatContext* ic)
 
         if ((ret = cpp_decoder_init(rAudDec, avctx, &rAudioPackQ)) < 0)
             goto fail;
-        if (is->pic->iformat->flags & AVFMT_NOTIMESTAMPS) {
+        if (ic->iformat->flags & AVFMT_NOTIMESTAMPS) {
             rAudDec.start_pts = audioSt()->start_time;
             rAudDec.start_pts_tb = audioSt()->time_base;
         }

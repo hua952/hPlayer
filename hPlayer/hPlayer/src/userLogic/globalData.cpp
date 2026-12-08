@@ -197,3 +197,13 @@ bool   globalData:: haveVideoStream ()
     return m_videoStream >= 0;
 }
 
+AVFormatContext*  globalData:: getIc()
+{
+    return m_ic;
+}
+
+void   globalData:: setIc(AVFormatContext* ic)
+{
+    m_ic = ic;
+}
+

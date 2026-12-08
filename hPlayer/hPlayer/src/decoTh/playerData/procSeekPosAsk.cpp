@@ -32,11 +32,11 @@ static int sprocSeekPosAsk (decoThUserLogic& rLogic, decoTh& rServer, const seek
     int64_t seek_target = rAsk.m_pos;
     int64_t seek_min    = rAsk.m_seekRel  > 0 ? seek_target -  rAsk.m_seekRel + 2: INT64_MIN;
     int64_t seek_max    = rAsk.m_seekRel  < 0 ? seek_target -  rAsk.m_seekRel - 2: INT64_MAX;
-
-    auto ret = avformat_seek_file(is->pic, -1, seek_min, seek_target, seek_max, rAsk.m_seekFlags);
+    auto ic = rLogic.getIc();
+    auto ret = avformat_seek_file(ic, -1, seek_min, seek_target, seek_max, rAsk.m_seekFlags);
     if (ret < 0) {
         av_log(NULL, AV_LOG_ERROR,
-                "%s: error while seeking\n", is->pic->url);
+                "%s: error while seeking\n", ic->url);
     } else {
         if (rGlobal.audioStream() >= 0) {
             rAudioPackQ.cleanForSeek();

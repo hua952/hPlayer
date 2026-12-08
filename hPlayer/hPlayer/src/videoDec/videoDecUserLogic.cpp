@@ -488,6 +488,7 @@ void   videoDecUserLogic:: clean()
     do {
         avfilter_graph_free(&m_graph);
         av_frame_free(&m_frame);
+        m_ic = nullptr;
     } while (0);
 }
 

@@ -52,7 +52,11 @@ public:
     double  uiPlayPos ();
     void  setUiPlayPos (double v);
     // void subNeetUpdateNum();
+
+    AVFormatContext* getIc();
+    void  setIc(AVFormatContext* ic);
 private:
+    AVFormatContext* m_ic = nullptr;
     double  m_uiPlayPos{0};
     // char m_neetUpdateNum{2};
     int  m_audioFreq{0};

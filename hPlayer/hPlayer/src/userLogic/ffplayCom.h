@@ -130,10 +130,9 @@ typedef struct VideoState {
     int seek_flags;
     int64_t seek_pos;
     int64_t seek_rel;
-*/
-    /*int read_pause_return;*/
+    int read_pause_return;
     AVFormatContext *pic;
-    /*int realtime;
+    int realtime;
     int audio_stream;
     int av_sync_type;
     double audio_clock;

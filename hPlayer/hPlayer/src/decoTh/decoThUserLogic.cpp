@@ -524,7 +524,7 @@ int  decoThUserLogic:: initThis()
             nRet = procPacketFunRetType_exitNow;
             break;
         }
-        is->pic = ic;
+        rGlobal.setIc(ic); //is->pic = ic;
 
         if (genpts)
             ic->flags |= AVFMT_FLAG_GENPTS;
@@ -696,15 +696,16 @@ void   decoThUserLogic:: setState(readState  st)
 void decoThUserLogic:: clean()
 {
     do {
-        VideoState *is = getVideoState();
-        if (m_ic && !is->pic) {
-            avformat_close_input(&m_ic);
+        // VideoState *is = getVideoState();
+        if (m_ic) {
+            m_ic = nullptr;
+            // avformat_close_input(&m_ic);
         }
         av_packet_free(&m_pkt);
         if (m_ret != 0) {
             SDL_Event event;
             event.type = FF_QUIT_EVENT;
-            event.user.data1 = is;
+            event.user.data1 = nullptr;//is;
             SDL_PushEvent(&event);
             m_ret = 0;
         }

@@ -17,6 +17,7 @@ static int sprocDecUpdateToMainAsk (mainUserLogic& rLogic, main& rServer, const 
     rLogic.setMax_frame_duration (rAsk.m_max_frame_duration);
     rLogic.setAudioChannels (rAsk.m_audioChannels);
     rLogic.setAudioFreq(rAsk.m_audioFreq);
+    rLogic.setIc((AVFormatContext*)(rAsk.m_ic));
     startPlayAskMsg  msg;
     // rLogic.subNeetUpdateNum();
     startPlayAskMsg  startMsg;

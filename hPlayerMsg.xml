@@ -58,6 +58,7 @@
         </initAudio>
         <decUpdateToMain>
             <ask>
+                <ic dataType="uqword"/>
                 <max_frame_duration dataType="double"/>
                 <audioChannels dataType="dword"/>
                 <audioFreq     dataType="dword"/>

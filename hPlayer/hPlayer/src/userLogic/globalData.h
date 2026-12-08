@@ -81,7 +81,10 @@ public:
     void  setFileName (const char* v);
     bool  haveAudioStream ();
     bool  haveVideoStream ();
+    AVFormatContext* getIc();
+    void  setIc(AVFormatContext* ic);
 private:
+    AVFormatContext* m_ic{nullptr};
     // bool  m_haveAudioStream;
     std::unique_ptr<char[]>  m_fileName;
     int  m_realtime;

@@ -61,7 +61,8 @@ void     cppClock:: setPts(double v)
 void  cppClock:: setClockAt(double pts, int serial, double time)
 {
     // setPts(pts);
-    last_updated = time;
+    // last_updated = time;
+    setLastUpdated (time);
     pts_drift = pts - time;
     // setSerial(serial);
     setPts(pts);

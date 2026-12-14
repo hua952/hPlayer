@@ -24,7 +24,7 @@ public:
 private:
     double  m_lastUpdated;
     double pts_drift;     /* clock base minus time at which we updated the clock */
-    double last_updated;
+    // double last_updated;
     double m_speed;
     // double  m_pts;
     // int  m_serial;

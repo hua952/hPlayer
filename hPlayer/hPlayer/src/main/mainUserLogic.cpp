@@ -536,7 +536,10 @@ void mainUserLogic::cpp_stream_toggle_pause()
     auto bP = rGlobal.paused();
     if (rGlobal.paused()) {
         // is->frame_timer += av_gettime_relative() / 1000000.0 - is->vidclk.last_updated;
-        frame_timer += av_gettime_relative() / 1000000.0 - rVidClk.lastUpdated();
+        auto cur = av_gettime_relative() / 1000000.0;
+        auto last = rVidClk.lastUpdated();
+        auto sub = cur - last;
+        frame_timer += sub;
         // if (is->read_pause_return != AVERROR(ENOSYS)) {
             // is->vidclk.paused = 0;
             //rVidClk.setPaused(0);
@@ -902,46 +905,6 @@ retry:
                     goto retry;
                 }
             }
-            /*
-            if (subtitle_st) {
-                // while (frame_queue_nb_remaining(&is->subpq) > 0) {
-                while (rSubpQ.size() > 0) {
-                    // sp = frame_queue_peek(&is->subpq);
-                    sp = rSubpQ.curFrame ();
-                    //if (frame_queue_nb_remaining(&is->subpq) > 1)
-                        //sp2 = frame_queue_peek_next(&is->subpq);
-                    //else
-                        //sp2 = NULL;
-                    sp2 = rSubpQ.nextFrame();
-
-                    if (sp->serial != rSubPackQ.serial()
-                            // || (is->vidclk.pts > (sp->pts + ((float) sp->sub.end_display_time / 1000)))
-                            // || (sp2 && is->vidclk.pts > (sp2->pts + ((float) sp2->sub.start_display_time / 1000))))
-                            || (rVidClk.pts() > (sp->pts + ((float) sp->sub.end_display_time / 1000)))
-                            || (sp2 && rVidClk.pts() > (sp2->pts + ((float) sp2->sub.start_display_time / 1000))))
-                    {
-                        if (sp->uploaded) {
-                            int i;
-                            for (i = 0; i < sp->sub.num_rects; i++) {
-                                AVSubtitleRect *sub_rect = sp->sub.rects[i];
-                                uint8_t *pixels;
-                                int pitch, j;
-
-                                if (!SDL_LockTexture(sub_texture, (SDL_Rect *)sub_rect, (void **)&pixels, &pitch)) {
-                                    for (j = 0; j < sub_rect->h; j++, pixels += pitch)
-                                        memset(pixels, 0, sub_rect->w << 2);
-                                    SDL_UnlockTexture(sub_texture);
-                                }
-                            }
-                        }
-                        // frame_queue_next(&is->subpq);
-                        rSubpQ.popFrame();
-                    } else {
-                        break;
-                    }
-                }
-            }
-            */
             // frame_queue_next(&is->pictq);
             rPictQ.popFrame();
             //is->force_refresh = 1;
@@ -950,12 +913,9 @@ retry:
                 cpp_stream_toggle_pause();
         }
 display:
-        /* display picture */
-        // if (!display_disable && is->force_refresh && is->show_mode ==  SHOW_MODE_VIDEO && is->pictq.rindex_shown)
         if (!display_disable && forceRefresh() && rGlobal.showMode() ==  SHOW_MODE_VIDEO && rPictQ.haveLastFrame())
             video_display();
     }
-    // is->force_refresh = 0;
     setForceRefresh(false);
     if (show_status) {
         AVBPrint buf;

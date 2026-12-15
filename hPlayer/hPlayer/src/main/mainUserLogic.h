@@ -99,6 +99,6 @@ private:
     void video_audio_display();
     int ffplay_event_loop();
     void toggle_audio_display();
-    void refresh_loop_wait_event(SDL_Event *event);
+    bool refresh_loop_wait_event(SDL_Event *event);
     void cpp_video_refresh(void *opaque, double *remaining_time);
 };

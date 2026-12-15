@@ -973,23 +973,28 @@ display:
     }
 }
 
-void mainUserLogic::refresh_loop_wait_event(SDL_Event *event) {
+bool mainUserLogic::refresh_loop_wait_event(SDL_Event *event) {
     double remaining_time = 0.0;
     auto& rGlobal = tSingleton<globalData>::single();
 
     SDL_PumpEvents();
-    while (!SDL_PeepEvents(event, 1, SDL_GETEVENT, SDL_FIRSTEVENT, SDL_LASTEVENT)) {
+    // while (!SDL_PeepEvents(event, 1, SDL_GETEVENT, SDL_FIRSTEVENT, SDL_LASTEVENT)) {
+    bool bRet = false;
+    if (SDL_PeepEvents(event, 1, SDL_GETEVENT, SDL_FIRSTEVENT, SDL_LASTEVENT)) {
+        bRet = true;
+    } else {
         if (!cursor_hidden && av_gettime_relative() - cursor_last_shown > CURSOR_HIDE_DELAY) {
             SDL_ShowCursor(0);
             cursor_hidden = 1;
         }
-        if (remaining_time > 0.0)
-            av_usleep((int64_t)(remaining_time * 1000000.0));
+        // if (remaining_time > 0.0)
+            // av_usleep((int64_t)(remaining_time * 1000000.0));
         remaining_time = REFRESH_RATE;
         if (rGlobal.showMode() !=  SHOW_MODE_NONE && (!rGlobal.paused() || forceRefresh()))
             cpp_video_refresh(nullptr, &remaining_time);
-        SDL_PumpEvents();
+        // SDL_PumpEvents();
     }
+    return bRet;
 }
 
 
@@ -1007,7 +1012,10 @@ int mainUserLogic::ffplay_event_loop()
             break;
         }
         double x;
-        refresh_loop_wait_event(&event);
+        auto bHaveEvent = refresh_loop_wait_event(&event);
+        if (!bHaveEvent) {
+            break;
+        }
         switch (event.type) {
         case SDL_KEYDOWN:
             if (exit_on_keydown || event.key.keysym.sym == SDLK_ESCAPE || event.key.keysym.sym == SDLK_q) {

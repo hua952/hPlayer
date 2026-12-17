@@ -366,6 +366,7 @@ int videoDecUserLogic::onLoopFrame()
 
         auto& rDecoder = rGlobal.vidDec;
         auto& rVidPackQ = rGlobal.vidPackQ;
+        auto& rPictQ = rGlobal.m_pictQ;
 
         double pts;
         double duration;
@@ -384,7 +385,7 @@ int videoDecUserLogic::onLoopFrame()
             setState(videoDecLogicState_ok);
         }
         */ 
-        if (!rVidPackQ.mabeNeetPush()) {
+        if (!rPictQ.mabeNeetPush()) {
             break;
         }
         ret = cpp_get_video_frame(frame);

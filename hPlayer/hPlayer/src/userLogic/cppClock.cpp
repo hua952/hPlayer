@@ -64,9 +64,9 @@ void  cppClock:: setClockAt(double pts, int serial, double time)
     // last_updated = time;
     setLastUpdated (time);
     pts_drift = pts - time;
-    // setSerial(serial);
     setPts(pts);
-    m_aSerial.store(pts, std::memory_order_release);
+    setSerial(serial);
+    // m_aSerial.store(pts, std::memory_order_release);
 }
 
 double  cppClock:: getClock()

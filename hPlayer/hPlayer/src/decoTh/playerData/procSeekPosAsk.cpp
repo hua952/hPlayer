@@ -21,7 +21,6 @@ static int sprocSeekPosAsk (decoThUserLogic& rLogic, decoTh& rServer, const seek
     auto& rDecoder = rGlobal.vidDec;
     auto& rVidPackQ = rGlobal.vidPackQ;
     auto& rAudDec = rGlobal.m_audDec;
-    auto& rPictQ = rGlobal.m_pictQ;
     auto& rSampQ = rGlobal.m_sampQ;
     auto& rSubPackQ = rGlobal.m_subPackQ;
     auto& rAudioPackQ = rGlobal.m_audioPackQ;

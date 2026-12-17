@@ -851,6 +851,8 @@ void mainUserLogic::cpp_video_refresh(void *opaque, double *remaining_time)
 retry:
         // if (frame_queue_nb_remaining(&is->pictq) == 0) {
         if (rPictQ.size() == 0) {
+            int a = 0;
+            a++;
             // nothing to do, no picture to display in the queue
         } else {
             double last_duration, duration, delay;
@@ -1380,3 +1382,14 @@ void mainUserLogic:: subNeetUpdateNum()
     } while (0);
 }
 */
+
+bool  mainUserLogic:: pausedShow ()
+{
+    return m_pausedShow;
+}
+
+void  mainUserLogic:: setPausedShow (bool v)
+{
+    m_pausedShow = v;
+}
+

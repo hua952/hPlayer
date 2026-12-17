@@ -55,7 +55,10 @@ public:
 
     AVFormatContext* getIc();
     void  setIc(AVFormatContext* ic);
+    bool  pausedShow ();
+    void  setPausedShow (bool v);
 private:
+    bool  m_pausedShow{false};
     AVFormatContext* m_ic = nullptr;
     double  m_uiPlayPos{0};
     // char m_neetUpdateNum{2};

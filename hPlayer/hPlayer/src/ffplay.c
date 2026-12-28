@@ -31,7 +31,7 @@
 void cpp_check_external_clock_speed();
 /*void cpp_video_refresh(void *opaque, double *remaining_time);*/
 double cpp_get_master_clock();
-int cpp_queue_picture(AVFrame *src_frame, double pts, double duration, int64_t pos, int serial);
+/*int cpp_queue_picture(AVFrame *src_frame, double pts, double duration, int64_t pos, int serial);*/
 /*int64_t  cpp_video_frame_queue_last_pos();
 int64_t cpp_audio_frame_queue_last_pos();*/
 const char program_name[] = "ffplay";

@@ -1,6 +1,6 @@
 #include "cppCom.h"
 #include "cppClock.h"
-
+#include "gLog.h"
 #include "tSingleton.h"
 
 extern "C"
@@ -79,40 +79,6 @@ fail:
     return is;
     */
 }
-
-int cpp_queue_picture(AVFrame *src_frame, double pts, double duration, int64_t pos, int serial)
-{
-    cppFrame *vp = nullptr;
-    auto& rGlobal = tSingleton<globalData>::single();
-    auto& rPictQ = rGlobal.m_pictQ;
-#if defined(DEBUG_SYNC)
-    printf("frame_type=%c pts=%0.3f\n",
-           av_get_picture_type_char(src_frame->pict_type), pts);
-#endif
-
-    if (!(vp = rPictQ.nextWrite()))
-        return -1;
-
-    vp->sar = src_frame->sample_aspect_ratio;
-    vp->uploaded = 0;
-
-    vp->width = src_frame->width;
-    vp->height = src_frame->height;
-    vp->format = src_frame->format;
-
-    vp->pts = pts;
-    vp->duration = duration;
-    vp->pos = pos;
-    vp->serial = serial;
-
-    set_default_window_size(vp->width, vp->height, vp->sar);
-
-    av_frame_move_ref(vp->frame, src_frame);
-    // frame_queue_push(&is->pictq);
-    rPictQ.push();
-    return 0;
-}
-
 double cpp_get_master_clock()
 {
     double val;
@@ -254,6 +220,7 @@ int cpp_decoder_decode_frame(cppDecoder& rD, AVFrame *frame, AVSubtitle *sub)
                 av_log(rD.avctx, AV_LOG_ERROR, "Receive_frame and send_packet both returned EAGAIN, which is an API violation.\n");
                 rD.packet_pending = 1;
             } else {
+                // gInfo("avcodec_send_packet OK");
                 av_packet_unref(rD.pkt);
             }
         }

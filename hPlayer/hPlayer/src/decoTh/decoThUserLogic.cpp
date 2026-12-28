@@ -10,8 +10,6 @@
 
 extern "C"
 {
-    // #include "ffplayCom.h"
-
 void cpp_check_external_clock_speed() {
     auto& rGlobal = tSingleton<globalData>::single();
     auto& rVidPackQ = rGlobal.vidPackQ;
@@ -47,126 +45,6 @@ int decoThUserLogic::onLoopBegin()
     return nRet;
 }
 
-/* open a given stream. Return 0 if OK */
-/*
-int  decoThUserLogic:: cpp_stream_component_open_base(int stream_index)
-{
-    logicWorker& rWork = worker();
-    AVFormatContext *ic = is->ic;
-    AVCodecContext *avctx;
-    const AVCodec *codec;
-    const char *forced_codec_name = NULL;
-    AVDictionary *opts = NULL;
-    int sample_rate;
-    AVChannelLayout ch_layout = { 0 };
-    int ret = 0;
-    int stream_lowres = lowres;
-    auto& rGlobal = tSingleton<globalData>::single();
-    auto& rAudioPackQ = rGlobal.m_audioPackQ;
-    auto& rAudDec = rGlobal.m_audDec;
-
-    if (stream_index < 0 || stream_index >= ic->nb_streams)
-        return -1;
-
-    avctx = avcodec_alloc_context3(NULL);
-    if (!avctx)
-        return AVERROR(ENOMEM);
-
-    ret = avcodec_parameters_to_context(avctx, ic->streams[stream_index]->codecpar);
-    if (ret < 0)
-        goto fail;
-    avctx->pkt_timebase = ic->streams[stream_index]->time_base;
-
-    codec = avcodec_find_decoder(avctx->codec_id);
-
-    switch(avctx->codec_type){
-        case AVMEDIA_TYPE_SUBTITLE:
-            // is->last_subtitle_stream = stream_index;
-            forced_codec_name = subtitle_codec_name;
-            break;
-        case AVMEDIA_TYPE_VIDEO   :
-            // is->last_video_stream    = stream_index;
-            forced_codec_name =    video_codec_name;
-            break;
-    }
-    if (forced_codec_name)
-        codec = avcodec_find_decoder_by_name(forced_codec_name);
-    if (!codec) {
-        if (forced_codec_name) av_log(NULL, AV_LOG_WARNING,
-                                      "No codec could be found with name '%s'\n", forced_codec_name);
-        else                   av_log(NULL, AV_LOG_WARNING,
-                                      "No decoder could be found for codec %s\n", avcodec_get_name(avctx->codec_id));
-        ret = AVERROR(EINVAL);
-        goto fail;
-    }
-
-    avctx->codec_id = codec->id;
-    if (stream_lowres > codec->max_lowres) {
-        av_log(avctx, AV_LOG_WARNING, "The maximum value for lowres supported by the decoder is %d\n",
-                codec->max_lowres);
-        stream_lowres = codec->max_lowres;
-    }
-    avctx->lowres = stream_lowres;
-
-    if (fast)
-        avctx->flags2 |= AV_CODEC_FLAG2_FAST;
-
-    ret = filter_codec_opts(codec_opts, avctx->codec_id, ic,
-                            ic->streams[stream_index], codec, &opts, NULL);
-    if (ret < 0)
-        goto fail;
-
-    if (!av_dict_get(opts, "threads", NULL, 0))
-        av_dict_set(&opts, "threads", "auto", 0);
-    if (stream_lowres)
-        av_dict_set_int(&opts, "lowres", stream_lowres, 0);
-
-    av_dict_set(&opts, "flags", "+copy_opaque", AV_DICT_MULTIKEY);
-
-    if (avctx->codec_type == AVMEDIA_TYPE_VIDEO) {
-        ret = create_hwaccel(&avctx->hw_device_ctx);
-        if (ret < 0)
-            goto fail;
-    }
-
-    if ((ret = avcodec_open2(avctx, codec, &opts)) < 0) {
-        goto fail;
-    }
-    ret = check_avoptions(opts);
-    if (ret < 0)
-        goto fail;
-
-    is->eof = 0;
-    ic->streams[stream_index]->discard = AVDISCARD_DEFAULT;
-    switch (avctx->codec_type) {
-        
-    case AVMEDIA_TYPE_VIDEO:
-        // is->video_stream = stream_index;
-        rGlobal.setVideoStream (stream_index);
-        //is->video_st = ic->streams[stream_index];
-        // rGlobal.setVideoSt(ic->streams[stream_index]);
-        if ((ret = cpp_decoder_init(rGlobal.vidDec, avctx, &rGlobal.vidPackQ)) < 0)
-            goto fail;
-        rGlobal.vidPackQ.start();
-        
-        queue_attachments_req = 1;
-        break;
-    case AVMEDIA_TYPE_SUBTITLE:
-        break;
-    default:
-        break;
-    }
-    goto out;
-
-fail:
-    avcodec_free_context(&avctx);
-out:
-    av_channel_layout_uninit(&ch_layout);
-    av_dict_free(&opts);
-
-    return ret;
-}
-*/
 int decoThUserLogic::onLoopFrame()
 {
     int nRet = 0;
@@ -180,6 +58,7 @@ int decoThUserLogic::onLoopFrame()
     auto& rAudioPackQ = rGlobal.m_audioPackQ;
     auto& rExtclk = rGlobal.m_extclk;
 
+    double beginPoint = 0;
     do {
         auto thisState = state ();
         if (readState_mainNotInit == thisState || readState_waitPlay == thisState || readState_waiteSubExit == thisState || readState_willExit == thisState) [[unlikely]]{
@@ -199,16 +78,8 @@ int decoThUserLogic::onLoopFrame()
         auto& ic = m_ic;
         int& ret = m_ret;
         auto& pkt = m_pkt;
-        // auto&  wait_mutex = m_wait_mutex;
-/*
-        if (is->paused != is->last_paused) {
-            is->last_paused = is->paused;
-            if (is->paused)
-                is->read_pause_return = av_read_pause(ic);
-            else
-                av_read_play(ic);
-        }
-        */
+
+        // beginPoint = av_gettime_relative() / 1000000.0;
 #if CONFIG_RTSP_DEMUXER || CONFIG_MMSH_PROTOCOL
         if (pausedCache() &&
                 (!strcmp(ic->iformat->name, "rtsp") ||
@@ -219,65 +90,18 @@ int decoThUserLogic::onLoopFrame()
             break;
         }
 #endif
-        /*
-        if (is->seek_req) {
-            int64_t seek_target = is->seek_pos;
-            int64_t seek_min    = is->seek_rel > 0 ? seek_target - is->seek_rel + 2: INT64_MIN;
-            int64_t seek_max    = is->seek_rel < 0 ? seek_target - is->seek_rel - 2: INT64_MAX;
-// FIXME the +-2 is due to rounding being not done in the correct direction in generation
-//      of the seek_pos/seek_rel variables
-
-            ret = avformat_seek_file(is->ic, -1, seek_min, seek_target, seek_max, is->seek_flags);
-            if (ret < 0) {
-                av_log(NULL, AV_LOG_ERROR,
-                       "%s: error while seeking\n", is->ic->url);
-            } else {
-                if (rGlobal.audioStream() >= 0) {
-                    rAudioPackQ.cleanForSeek();
-                    // packet_queue_flush(&is->audioq);
-                }
-                if (rGlobal.subtitleStream() >= 0) {
-                    rSubPackQ.cleanForSeek();
-                    // packet_queue_flush(&is->subtitleq);
-                }
-                if (rGlobal.haveVideoStreamream() >= 0) {
-                    rVidPackQ.cleanForSeek();
-                    // packet_queue_flush(&is->videoq);
-                }
-                if (is->seek_flags & AVSEEK_FLAG_BYTE) {
-                   // set_clock(&is->extclk, NAN, 0);
-                   rExtclk.setClock(NAN, 0);
-                } else {
-                   // set_clock(&is->extclk, seek_target / (double)AV_TIME_BASE, 0);
-                    rExtclk.setClock(seek_target / (double)AV_TIME_BASE, 0);
-                }
-            }
-            is->seek_req = 0;
-            queue_attachments_req = 1;
-            is->eof = 0;
-            if (pausedCache())
-                step_to_next_frame(is);
-        }
-        */
+        
         if (queue_attachments_req) {
             if (rGlobal.haveVideoStream() && m_disposition & AV_DISPOSITION_ATTACHED_PIC) {
                 if ((ret = av_packet_ref(pkt, m_attached_pic)) < 0) {
-                    // sendExitNtfToSub();
                     rGlobal.setAbort(true);
                     break;
-                    // goto fail;
                 }
-                // packet_queue_put(&is->videoq, pkt);
                 auto bC = rVidPackQ.procLastUnpushPack();
                 if (!bC) {
                     break;
                 }
                 rVidPackQ.pushPack (pkt);
-                /*
-                pkt->stream_index = is->video_stream;
-                rVidPackQ.pushImportant(pkt);
-                */
-                // packet_queue_put_nullpacket(&is->videoq, pkt, is->video_stream);
             }
             queue_attachments_req = 0;
         }
@@ -285,28 +109,16 @@ int decoThUserLogic::onLoopFrame()
         /* if the queue are full, no need to read more */
         if (infinite_buffer<1 &&
               (rAudioPackQ.size() + rVidPackQ.size() + rSubPackQ.size() > MAX_QUEUE_SIZE
-            // || (stream_has_enough_packets(is->audio_st, is->audio_stream, &is->audioq) &&
             || (!rAudioPackQ.mabeNeetPush()  &&
-                // stream_has_enough_packets(is->video_st, is->video_stream, &is->videoq) &&
                 !rVidPackQ.mabeNeetPush ()))) {
-            /* wait 10 ms */
-            
-            // SDL_LockMutex(wait_mutex);
-            // SDL_CondWaitTimeout(is->continue_read_thread, wait_mutex, 10);
-            // SDL_UnlockMutex(wait_mutex);
             break;
         }
         if (!pausedCache()&&
-            // (!is->audio_st || (is->auddec.finished == is->audioq.serial && frame_queue_nb_remaining(&is->sampq) == 0)) &&
             (!rGlobal.haveAudioStream () || (rAudDec.finished == rAudioPackQ.serial() && rSampQ.size() == 0)) &&
-            // (!is->video_st || (is->viddec.finished == is->videoq.serial && frame_queue_nb_remaining(&is->pictq) == 0))) {
             (!rGlobal.haveVideoStream() || (rDecoder.finished == rVidPackQ.serial() && rPictQ.size() == 0))) {
             if (loop != 1 && (!loop || --loop)) {
-                // stream_seek(is, start_time != AV_NOPTS_VALUE ? start_time : 0, 0, 0);
             } else if (autoexit) {
                 ret = AVERROR_EOF;
-                // goto fail;
-                // sendExitNtfToSub();
                 rGlobal.setAbort(true);
                 break;
             }
@@ -319,61 +131,31 @@ int decoThUserLogic::onLoopFrame()
         if (!bC) {
             break;
         }
+
+        beginPoint = av_gettime_relative() / 1000000.0;
         ret = av_read_frame(ic, pkt);
+        double endPoint = av_gettime_relative() / 1000000.0;
+        auto subSetp = endPoint - beginPoint;
+        static double setpAll = 0;
+        static udword allFrame = 0;
+        setpAll += subSetp;
+        allFrame++;
+        auto avSetp = setpAll / allFrame;
+        if(!(allFrame%256)) {
+            gInfo("avSetp is : "<<avSetp);
+        }
+
         if (ret < 0) {
             if ((ret == AVERROR_EOF || avio_feof(ic->pb))/* && !is->eof*/) {
-                /*
-                if (is->video_stream >= 0) {
-                    pkt->stream_index = is->video_stream;
-                    rVidPackQ.pushImportant(pkt);
-                    bC = rVidPackQ.procLastUnpushPack();
-                    if (!bC) {
-                        break;
-                    }
-                    // packet_queue_put_nullpacket(&is->videoq, pkt, is->video_stream);
-                }
-                if (is->audio_stream >= 0) {
-                    pkt->stream_index = is->audio_stream;
-                    rAudioPackQ.pushImportant(pkt);
-                    bC = rAudioPackQ.procLastUnpushPack();
-                    if (!bC) {
-                        break;
-                    }
-                    // packet_queue_put_nullpacket(&is->audioq, pkt, is->audio_stream);
-                }
-                if (is->subtitle_stream >= 0) {
-                    pkt->stream_index = is->subtitle_stream ;
-                    rSubPackQ.pushImportant(pkt);
-                    bC = rSubPackQ.procLastUnpushPack();
-                    if (!bC) {
-                        break;
-                    }
-                    // packet_queue_put_nullpacket(&is->subtitleq, pkt, is->subtitle_stream);
-                }
-                */
-                // is->eof = 1;
             }
             if (ic->pb && ic->pb->error) {
-                /*
-                if (autoexit)
-                    goto fail;
-                else
-                    break;
-                */
                 if (autoexit) {
                     rGlobal.setAbort(true);
-                    // sendExitNtfToSub();
                 }
                 break;
             }
-            /*
-            SDL_LockMutex(wait_mutex);
-            SDL_CondWaitTimeout(is->continue_read_thread, wait_mutex, 10);
-            SDL_UnlockMutex(wait_mutex);
-            */
             break;
         } else {
-            // is->eof = 0;
         }
         /* check if packet is in play range specified by user, then queue, otherwise discard */
         auto stream_start_time = ic->streams[pkt->stream_index]->start_time;
@@ -384,22 +166,31 @@ int decoThUserLogic::onLoopFrame()
                 (double)(start_time != AV_NOPTS_VALUE ? start_time : 0) / 1000000
                 <= ((double)duration / 1000000);
         if (pkt->stream_index == rGlobal.audioStream() && pkt_in_play_range) {
-            // packet_queue_put(&is->audioq, pkt);
             rAudioPackQ.pushPack (pkt);
         } else if (pkt->stream_index == rGlobal.videoStream() && pkt_in_play_range
                    && !(m_disposition & AV_DISPOSITION_ATTACHED_PIC)) {
-            // packet_queue_put(&is->videoq, pkt);
             rVidPackQ.pushPack (pkt);
         } else if (pkt->stream_index == rGlobal.subtitleStream() && pkt_in_play_range) {
-            // packet_queue_put(&is->subtitleq, pkt);
             rSubPackQ.pushPack (pkt);
         } else {
             av_packet_unref(pkt);
         }
-    // }
 
-    ret = 0;
+        ret = 0;
+        /*
+        double endPoint = av_gettime_relative() / 1000000.0;
+        auto subSetp = endPoint - beginPoint;
+        static double setpAll = 0;
+        static udword allFrame = 0;
+        setpAll += subSetp;
+        allFrame++;
+        auto avSetp = setpAll / allFrame;
+        if(!(allFrame%25)) {
+            gInfo("avSetp is : "<<avSetp);
+        }
+        */
     } while (0);
+
     return nRet;
 }
 
@@ -415,14 +206,6 @@ int decoThUserLogic::onLoopEnd()
 
 static int decode_interrupt_cb(void *ctx)
 {
-    /*
-    auto pT = (decoThUserLogic*) ctx;
-    NeetExitNtfAskMsg msg;
-    pT->getServer().sendMsg(msg);
-    pT->setState(pT->readState_willExit);
-    return 1; //is->abort_request;
-    */
-
     auto& rGlobal = tSingleton<globalData>::single();
     return rGlobal.abort();
 }
@@ -463,16 +246,7 @@ int  decoThUserLogic:: initThis()
 
         int scan_all_pmts_set = 0;
         int64_t pkt_ts;
-/*
-        wait_mutex = SDL_CreateMutex();
-        if (!wait_mutex) {
-            av_log(NULL, AV_LOG_FATAL, "SDL_CreateMutex(): %s\n", SDL_GetError());
-            ret = AVERROR(ENOMEM);
-            // goto fail;
-            nRet = procPacketFunRetType_exitNow;
-            break;
-        }
-*/
+
         memset(st_index, -1, sizeof(st_index));
         // is->eof = 0;
 
@@ -507,7 +281,6 @@ int  decoThUserLogic:: initThis()
         if (err < 0) {
             print_error(rGlobal.fileName(), err);
             ret = -1;
-            // goto fail;
             nRet = procPacketFunRetType_exitNow;
             break;
         }
@@ -517,7 +290,6 @@ int  decoThUserLogic:: initThis()
 
         ret = check_avoptions(format_opts);
         if (ret < 0) {
-            //goto fail;
             nRet = procPacketFunRetType_exitNow;
             break;
         }
@@ -564,13 +336,6 @@ int  decoThUserLogic:: initThis()
                 !!(ic->iformat->flags & AVFMT_TS_DISCONT) &&
                 strcmp("ogg", ic->iformat->name);
 
-        // is->max_frame_duration = (ic->iformat->flags & AVFMT_TS_DISCONT) ? 10.0 : 3600.0;
-        /*
-        decUpdateToMainAskMsg  upMsg;
-        auto upPack = upMsg.pack();
-        upPack->m_max_frame_duration = (ic->iformat->flags & AVFMT_TS_DISCONT) ? 10.0 : 3600.0;
-        getServer().sendMsg(upMsg);
-        */
         if (!window_title && (t = av_dict_get(ic->metadata, "title", NULL, 0)))
             window_title = av_asprintf("%s - %s", t->value, input_filename);
 
@@ -636,16 +401,6 @@ int  decoThUserLogic:: initThis()
                 set_default_window_size(codecpar->width, codecpar->height, sar);
         }
 
-        /* open the streams */
-        /*
-        if (st_index[AVMEDIA_TYPE_AUDIO] >= 0) {
-            //cpp_stream_component_open_base(st_index[AVMEDIA_TYPE_AUDIO]);
-            initAudioAskMsg  msg;
-            auto p = msg.pack();
-            p->m_streamIndex = st_index[AVMEDIA_TYPE_AUDIO];
-            getServer().sendMsg(msg);
-        }
-        */
         ret = -1;
         if (st_index[AVMEDIA_TYPE_VIDEO] >= 0) {
             // ret = cpp_stream_component_open_base(st_index[AVMEDIA_TYPE_VIDEO]);
@@ -659,20 +414,6 @@ int  decoThUserLogic:: initThis()
             queue_attachments_req = 1;
         }
         myAssert(st_index[AVMEDIA_TYPE_SUBTITLE] < 0);
-        /*
-        if (st_index[AVMEDIA_TYPE_SUBTITLE] >= 0) {
-            cpp_stream_component_open_base(st_index[AVMEDIA_TYPE_SUBTITLE]);
-        }
-        if (rGlobal.showMode() == VideoState::SHOW_MODE_NONE)
-            rGlobal.setShowMode(ret >= 0 ? SHOW_MODE_VIDEO : VideoState::SHOW_MODE_RDFT);
-        if (rGlobal.videoStream() < 0 && rGlobal.audioStream() < 0) {
-            av_log(NULL, AV_LOG_FATAL, "Failed to open file '%s' or configure filtergraph\n",
-                    rGlobal.fileName());
-            ret = -1;
-            //goto fail;
-            nRet = procPacketFunRetType_exitNow;
-            break;
-        } */
         if (infinite_buffer < 0 && rGlobal.realtime()) {
             infinite_buffer = 1;
         }

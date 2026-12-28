@@ -1,8 +1,7 @@
 #include "main.h"
 #include "mainUserLogic.h"
 #include "playerDataRpc.h"
-
-
+#include "gLog.h"
 #include "cppCom.h"
 #include "cppClock.h"
 
@@ -853,6 +852,7 @@ retry:
         if (rPictQ.size() == 0) {
             int a = 0;
             a++;
+            // gInfo("rPictQ.size() == 0");
             // nothing to do, no picture to display in the queue
         } else {
             double last_duration, duration, delay;
@@ -883,6 +883,8 @@ retry:
             time= av_gettime_relative()/1000000.0;
             if (time < frame_timer + delay) {
                 *remaining_time = FFMIN(frame_timer + delay - time, *remaining_time);
+                gInfo("time < frame_timer + delay   time="<<time<<" frame_timer = "<<frame_timer<<" delay= "<<delay);
+                getServer().setSleepSetp(((udword)(*remaining_time * 1000000)));
                 goto display;
             }
 

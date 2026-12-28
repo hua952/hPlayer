@@ -4,6 +4,7 @@
 #include "cppCom.h"
 #include "tSingleton.h"
 #include <memory>
+#include "gLog.h"
 
 static enum AVColorSpace sdl_supported_color_spaces[] = {
     AVCOL_SPC_BT709,
@@ -311,7 +312,6 @@ int videoDecUserLogic::cpp_get_video_frame( AVFrame *frame)
     auto& rGlobal = tSingleton<globalData>::single();
     auto& rDecoder = rGlobal.vidDec;
     auto& rVidPackQ = rGlobal.vidPackQ;
-    auto vSize = rVidPackQ.size();
 
     if ((got_picture = cpp_decoder_decode_frame(rDecoder, frame, NULL)) < 0)
         return -1;
@@ -323,6 +323,7 @@ int videoDecUserLogic::cpp_get_video_frame( AVFrame *frame)
             dpts = av_q2d(videoSt()->time_base) * frame->pts;
 
         frame->sample_aspect_ratio = av_guess_sample_aspect_ratio(m_ic, videoSt(), frame);
+        auto vSize = rVidPackQ.size();
 
         if (framedrop>0 || (framedrop && cpp_get_master_sync_type() != AV_SYNC_VIDEO_MASTER)) {
             if (frame->pts != AV_NOPTS_VALUE) {
@@ -341,6 +342,42 @@ int videoDecUserLogic::cpp_get_video_frame( AVFrame *frame)
 
     return got_picture;
 }
+
+
+static int cpp_queue_picture(AVFrame *src_frame, double pts, double duration, int64_t pos, int serial)
+{
+    cppFrame *vp = nullptr;
+    auto& rGlobal = tSingleton<globalData>::single();
+    auto& rPictQ = rGlobal.m_pictQ;
+#if defined(DEBUG_SYNC)
+    printf("frame_type=%c pts=%0.3f\n",
+           av_get_picture_type_char(src_frame->pict_type), pts);
+#endif
+
+    if (!(vp = rPictQ.nextWrite()))
+        return -1;
+
+    vp->sar = src_frame->sample_aspect_ratio;
+    vp->uploaded = 0;
+
+    vp->width = src_frame->width;
+    vp->height = src_frame->height;
+    vp->format = src_frame->format;
+
+    vp->pts = pts;
+    vp->duration = duration;
+    vp->pos = pos;
+    vp->serial = serial;
+
+    set_default_window_size(vp->width, vp->height, vp->sar);
+
+    av_frame_move_ref(vp->frame, src_frame);
+    // frame_queue_push(&is->pictq);
+    rPictQ.push();
+    gInfo("Push pict");
+    return 0;
+}
+
 
 int videoDecUserLogic::onLoopFrame()
 {

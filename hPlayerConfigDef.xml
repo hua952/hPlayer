@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <config>
-	<playFile type="string"></playFile>
-	<iformat type="string"></iformat>
+	<playFile type="string">old.mp4</playFile>
+	<iformat type="string">mov</iformat>
+	<audioDisable type="bool">false</audioDisable>
+	<videoDisable type="bool">false</videoDisable>
+	<subtitleDisable type="bool">false</subtitleDisable>
+	<displayDisable type="bool">false</displayDisable>
 </config>

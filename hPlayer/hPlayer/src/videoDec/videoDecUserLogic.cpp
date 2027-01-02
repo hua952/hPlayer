@@ -374,7 +374,7 @@ static int cpp_queue_picture(AVFrame *src_frame, double pts, double duration, in
     av_frame_move_ref(vp->frame, src_frame);
     // frame_queue_push(&is->pictq);
     rPictQ.push();
-    gInfo("Push pict");
+    // gInfo("Push pict");
     return 0;
 }
 

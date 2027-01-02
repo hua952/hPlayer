@@ -4,7 +4,7 @@
 #include "gLog.h"
 #include "cppCom.h"
 #include "cppClock.h"
-
+#include "hPlayerConfig.h"
 #include "tSingleton.h"
 
 double mainUserLogic::vp_duration(cppFrame *vp, cppFrame *nextvp) {
@@ -780,15 +780,17 @@ int mainUserLogic::video_open()
 {
     int w,h;
 
-    w = screen_width ? screen_width : default_width;
-    h = screen_height ? screen_height : default_height;
+    auto& rGlobal = tSingleton<globalData>::single();
+
+    w = rGlobal.screenWidth() ? rGlobal.screenWidth() : rGlobal.default_width();
+    h = rGlobal.screenHeight() ? rGlobal.screenHeight() : rGlobal.default_height();
 
     if (!window_title)
         window_title = input_filename;
     SDL_SetWindowTitle(window, window_title);
 
     SDL_SetWindowSize(window, w, h);
-    SDL_SetWindowPosition(window, screen_left, screen_top);
+    SDL_SetWindowPosition(window, rGlobal.screenLeft() , rGlobal.screenTop());
     if (is_full_screen)
         SDL_SetWindowFullscreen(window, SDL_WINDOW_FULLSCREEN_DESKTOP);
     SDL_ShowWindow(window);
@@ -821,6 +823,7 @@ void mainUserLogic::cpp_video_refresh(void *opaque, double *remaining_time)
 {
     double time;
 
+    const auto& rConfig = tSingleton<hPlayerConfig>::single();
     auto& rGlobal = tSingleton<globalData>::single();
     // auto& rDecoder = rGlobal.vidDec;
     auto& rVidPackQ = rGlobal.vidPackQ;
@@ -837,7 +840,7 @@ void mainUserLogic::cpp_video_refresh(void *opaque, double *remaining_time)
         cpp_check_external_clock_speed();
     }
 
-    if (!display_disable && rGlobal.showMode() !=  SHOW_MODE_VIDEO && rGlobal.haveAudioStream()) {
+    if (!rConfig.displayDisable() && rGlobal.showMode() !=  SHOW_MODE_VIDEO && rGlobal.haveAudioStream()) {
         time = av_gettime_relative() / 1000000.0;
         if (forceRefresh() || last_vis_time + rdftspeed < time) {
             video_display();
@@ -883,7 +886,7 @@ retry:
             time= av_gettime_relative()/1000000.0;
             if (time < frame_timer + delay) {
                 *remaining_time = FFMIN(frame_timer + delay - time, *remaining_time);
-                gInfo("time < frame_timer + delay   time="<<time<<" frame_timer = "<<frame_timer<<" delay= "<<delay);
+                // gInfo("time < frame_timer + delay   time="<<time<<" frame_timer = "<<frame_timer<<" delay= "<<delay);
                 getServer().setSleepSetp(((udword)(*remaining_time * 1000000)));
                 goto display;
             }
@@ -917,7 +920,7 @@ retry:
                 cpp_stream_toggle_pause();
         }
 display:
-        if (!display_disable && forceRefresh() && rGlobal.showMode() ==  SHOW_MODE_VIDEO && rPictQ.haveLastFrame())
+        if (!rConfig.displayDisable() && forceRefresh() && rGlobal.showMode() ==  SHOW_MODE_VIDEO && rPictQ.haveLastFrame())
             video_display();
     }
     setForceRefresh(false);
@@ -1202,14 +1205,16 @@ int mainUserLogic::ffplay_event_loop()
                 case SDL_WINDOWEVENT_SIZE_CHANGED:
                     setWidth(event.window.data1);
                     setHeight(event.window.data2);
-                    screen_width  = event.window.data1;
-                    screen_height = event.window.data2;
+                    rGlobal.setScreenWidth(event.window.data1);
+                    rGlobal.setScreenHeight(event.window.data2);
+                    // screen_width  = event.window.data1;
+                    // screen_height = event.window.data2;
                     if (vis_texture) {
                         SDL_DestroyTexture(vis_texture);
                         vis_texture = nullptr;
                     }
                     if (vk_renderer)
-                        vk_renderer_resize(vk_renderer, screen_width, screen_height);
+                        vk_renderer_resize(vk_renderer, rGlobal.screenWidth(), rGlobal.screenHeight());
                 case SDL_WINDOWEVENT_EXPOSED:
                     // cur_stream->force_refresh = 1;
                     setForceRefresh(true);

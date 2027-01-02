@@ -1,6 +1,7 @@
 #include "globalData.h"
 #include "strFun.h"
-
+#include "hPlayerConfig.h"
+#include "tSingleton.h"
 
 globalData::globalData ():m_audioPackQ(64), m_subPackQ(10), vidClk(&vidPackQ), m_audclk(&m_audioPackQ),m_extclk(nullptr), m_pictQ(16, true), m_sampQ(32 * 1, true), m_subpQ(8, false)
 {
@@ -205,5 +206,71 @@ AVFormatContext*  globalData:: getIc()
 void   globalData:: setIc(AVFormatContext* ic)
 {
     m_ic = ic;
+}
+
+int  globalData:: default_height ()
+{
+    return m_default_height;
+}
+
+void  globalData:: setDefault_height (int v)
+{
+    m_default_height = v;
+}
+
+int  globalData:: default_width ()
+{
+    return m_default_width;
+}
+
+void  globalData:: setDefault_width (int v)
+{
+    m_default_width = v;
+}
+
+int  globalData:: screenWidth ()
+{
+    return m_screenWidth;
+}
+
+void  globalData:: setScreenWidth (int v)
+{
+    m_screenWidth = v;
+}
+
+int  globalData:: screenHeight ()
+{
+    return m_screenHeight;
+}
+
+void  globalData:: setScreenHeight (int v)
+{
+    m_screenHeight = v;
+}
+
+int  globalData:: screenLeft ()
+{
+    return m_screenLeft;
+}
+
+void  globalData:: setScreenLeft (int v)
+{
+    m_screenLeft = v;
+}
+
+int  globalData:: screenTop ()
+{
+    return m_screenTop;
+}
+
+void  globalData:: setScreenTop (int v)
+{
+    m_screenTop = v;
+}
+
+bool  globalData:: videoDisable ()
+{
+    const auto& rConfig = tSingleton<hPlayerConfig>::single();
+    return rConfig.displayDisable() ? true:rConfig.videoDisable();
 }
 

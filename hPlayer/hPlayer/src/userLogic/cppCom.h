@@ -31,4 +31,6 @@ int cpp_get_master_sync_type();
 int create_hwaccel(AVBufferRef **device_ctx);
 
 int cpp_decoder_init(cppDecoder& rD, AVCodecContext *avctx, packQue* queue);
+
+void set_default_window_size(int width, int height, AVRational sar);
 #endif

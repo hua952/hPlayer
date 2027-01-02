@@ -141,8 +141,8 @@ int decoThUserLogic::onLoopFrame()
         setpAll += subSetp;
         allFrame++;
         auto avSetp = setpAll / allFrame;
-        if(!(allFrame%256)) {
-            gInfo("avSetp is : "<<avSetp);
+        if(!(allFrame%1024)) {
+            // gInfo("avSetp is : "<<avSetp);
         }
 
         if (ret < 0) {
@@ -374,17 +374,17 @@ int  decoThUserLogic:: initThis()
             }
         }
 
-        if (!video_disable)
+        if (!rGlobal.videoDisable())
             st_index[AVMEDIA_TYPE_VIDEO] =
                 av_find_best_stream(ic, AVMEDIA_TYPE_VIDEO,
                         st_index[AVMEDIA_TYPE_VIDEO], -1, NULL, 0);
-        if (!audio_disable)
+        if (!rConfig.audioDisable())
             st_index[AVMEDIA_TYPE_AUDIO] =
                 av_find_best_stream(ic, AVMEDIA_TYPE_AUDIO,
                         st_index[AVMEDIA_TYPE_AUDIO],
                         st_index[AVMEDIA_TYPE_VIDEO],
                         NULL, 0);
-        if (!video_disable && !subtitle_disable)
+        if (!rGlobal.videoDisable() && !rConfig.subtitleDisable())
             st_index[AVMEDIA_TYPE_SUBTITLE] =
                 av_find_best_stream(ic, AVMEDIA_TYPE_SUBTITLE,
                         st_index[AVMEDIA_TYPE_SUBTITLE],

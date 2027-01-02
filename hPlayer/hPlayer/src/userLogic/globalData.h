@@ -83,7 +83,26 @@ public:
     bool  haveVideoStream ();
     AVFormatContext* getIc();
     void  setIc(AVFormatContext* ic);
+    int  default_height ();
+    void  setDefault_height (int v);
+    int  default_width ();
+    void  setDefault_width (int v);
+    int  screenWidth ();
+    void  setScreenWidth (int v);
+    int  screenHeight ();
+    void  setScreenHeight (int v);
+    int  screenLeft ();
+    void  setScreenLeft (int v);
+    int  screenTop ();
+    void  setScreenTop (int v);
+    bool videoDisable ();
 private:
+    int  m_screenTop{SDL_WINDOWPOS_CENTERED};
+    int  m_screenLeft{SDL_WINDOWPOS_CENTERED};
+    int  m_screenHeight{0};
+    int  m_screenWidth{0};
+    int  m_default_width=640;
+    int  m_default_height=480;
     AVFormatContext* m_ic{nullptr};
     // bool  m_haveAudioStream;
     std::unique_ptr<char[]>  m_fileName;

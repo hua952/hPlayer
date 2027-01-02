@@ -203,6 +203,7 @@ typedef struct VideoState {
 extern const AVInputFormat *file_iformat;
 extern const char *input_filename;
 extern const char *window_title;
+/*
 extern int default_width;
 extern int default_height;
 extern int screen_width;
@@ -212,10 +213,11 @@ extern int screen_top;
 extern int audio_disable;
 extern int video_disable;
 extern int subtitle_disable;
+extern int display_disable;
+*/
 extern const char* wanted_stream_spec[AVMEDIA_TYPE_NB];
 extern int seek_by_bytes;
 extern float seek_interval;
-extern int display_disable;
 extern int borderless;
 extern int alwaysontop;
 extern int startup_volume;
@@ -276,7 +278,6 @@ int cmp_audio_fmts(enum AVSampleFormat fmt1, int64_t channel_count1,
                    enum AVSampleFormat fmt2, int64_t channel_count2);
 int get_video_frame(AVFrame *frame);
 
-void set_default_window_size(int width, int height, AVRational sar);
 /*int is_realtime(AVFormatContext *s);
 void stream_seek(int64_t pos, int64_t rel, int by_bytes);
 

@@ -446,8 +446,12 @@ static void stream_cycle_channel(VideoState *is, int codec_type)
 
 static void toggle_full_screen()
 {
+
+    auto& rGlobal = tSingleton<globalData>::single();
+    auto is_full_screen = rGlobal.fullScreen();
     is_full_screen = !is_full_screen;
     SDL_SetWindowFullscreen(window, is_full_screen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
+    rGlobal.setFullScreen(is_full_screen);
 }
 
 void mainUserLogic::toggle_audio_display()
@@ -791,7 +795,7 @@ int mainUserLogic::video_open()
 
     SDL_SetWindowSize(window, w, h);
     SDL_SetWindowPosition(window, rGlobal.screenLeft() , rGlobal.screenTop());
-    if (is_full_screen)
+    if (rGlobal.fullScreen())
         SDL_SetWindowFullscreen(window, SDL_WINDOW_FULLSCREEN_DESKTOP);
     SDL_ShowWindow(window);
     setWidth(w);

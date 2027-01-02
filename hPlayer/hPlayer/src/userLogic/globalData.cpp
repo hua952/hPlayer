@@ -274,3 +274,23 @@ bool  globalData:: videoDisable ()
     return rConfig.displayDisable() ? true:rConfig.videoDisable();
 }
 
+bool  globalData:: fullScreen ()
+{
+    return m_fullScreen;
+}
+
+void  globalData:: setFullScreen (bool v)
+{
+    m_fullScreen = v;
+}
+
+qword  globalData:: startTime ()
+{
+    return m_startTime;
+}
+
+void  globalData:: setStartTime (qword v)
+{
+    m_startTime = v;
+}
+

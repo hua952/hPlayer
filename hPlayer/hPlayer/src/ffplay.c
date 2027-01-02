@@ -50,6 +50,8 @@ int audio_disable;
 int video_disable;
 int subtitle_disable;
 int display_disable;
+int is_full_screen;
+int64_t start_time = AV_NOPTS_VALUE;
 */
 const char* wanted_stream_spec[AVMEDIA_TYPE_NB] = {0};
 int seek_by_bytes = -1;
@@ -59,7 +61,6 @@ int alwaysontop;
 int startup_volume = 100;
 int show_status = -1;
 int av_sync_type = AV_SYNC_AUDIO_MASTER;
-int64_t start_time = AV_NOPTS_VALUE;
 int64_t duration = AV_NOPTS_VALUE;
 int fast = 0;
 int genpts = 0;
@@ -90,7 +91,6 @@ char *vulkan_params = NULL;
 const char *hwaccel = NULL;
 
 /* current context */
-int is_full_screen;
 int64_t audio_callback_time;
 
 /*#define FF_QUIT_EVENT    (SDL_USEREVENT + 2)*/
@@ -443,12 +443,12 @@ static const OptionDef options[] = {
     { "vn",                 OPT_TYPE_BOOL,            0, { &video_disable }, "disable video" },
     { "sn",                 OPT_TYPE_BOOL,            0, { &subtitle_disable }, "disable subtitling" },
     { "nodisp",             OPT_TYPE_BOOL,            0, { &display_disable }, "disable graphical display" },
-    */
     { "fs",                 OPT_TYPE_BOOL,            0, { &is_full_screen }, "force full screen" },
+    { "ss",                 OPT_TYPE_TIME,            0, { &start_time }, "seek to a given position in seconds", "pos" },
+    */
     { "ast",                OPT_TYPE_STRING, OPT_EXPERT, { &wanted_stream_spec[AVMEDIA_TYPE_AUDIO] }, "select desired audio stream", "stream_specifier" },
     { "vst",                OPT_TYPE_STRING, OPT_EXPERT, { &wanted_stream_spec[AVMEDIA_TYPE_VIDEO] }, "select desired video stream", "stream_specifier" },
     { "sst",                OPT_TYPE_STRING, OPT_EXPERT, { &wanted_stream_spec[AVMEDIA_TYPE_SUBTITLE] }, "select desired subtitle stream", "stream_specifier" },
-    { "ss",                 OPT_TYPE_TIME,            0, { &start_time }, "seek to a given position in seconds", "pos" },
     { "t",                  OPT_TYPE_TIME,            0, { &duration }, "play  \"duration\" seconds of audio/video", "duration" },
     { "bytes",              OPT_TYPE_INT,             0, { &seek_by_bytes }, "seek by bytes 0=off 1=on -1=auto", "val" },
     { "seek_interval",      OPT_TYPE_FLOAT,           0, { &seek_interval }, "set seek interval for left/right keys, in seconds", "seconds" },

@@ -157,6 +157,7 @@ int decoThUserLogic::onLoopFrame()
             break;
         } else {
         }
+        auto start_time = rGlobal.startTime ();
         /* check if packet is in play range specified by user, then queue, otherwise discard */
         auto stream_start_time = ic->streams[pkt->stream_index]->start_time;
         auto pkt_ts = pkt->pts == AV_NOPTS_VALUE ? pkt->dts : pkt->pts;
@@ -338,7 +339,7 @@ int  decoThUserLogic:: initThis()
 
         if (!window_title && (t = av_dict_get(ic->metadata, "title", NULL, 0)))
             window_title = av_asprintf("%s - %s", t->value, input_filename);
-
+        auto start_time = rGlobal.startTime ();
         /* if seeking requested, we execute it */
         if (start_time != AV_NOPTS_VALUE) {
             int64_t timestamp;

@@ -96,7 +96,13 @@ public:
     int  screenTop ();
     void  setScreenTop (int v);
     bool videoDisable ();
+    bool  fullScreen ();
+    void  setFullScreen (bool v);
+    qword  startTime ();
+    void  setStartTime (qword v);
 private:
+    qword  m_startTime {AV_NOPTS_VALUE};
+    bool  m_fullScreen{false};
     int  m_screenTop{SDL_WINDOWPOS_CENTERED};
     int  m_screenLeft{SDL_WINDOWPOS_CENTERED};
     int  m_screenHeight{0};

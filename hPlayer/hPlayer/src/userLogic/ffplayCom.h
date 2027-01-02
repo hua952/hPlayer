@@ -214,6 +214,8 @@ extern int audio_disable;
 extern int video_disable;
 extern int subtitle_disable;
 extern int display_disable;
+extern int is_full_screen;
+extern int64_t start_time;
 */
 extern const char* wanted_stream_spec[AVMEDIA_TYPE_NB];
 extern int seek_by_bytes;
@@ -223,7 +225,6 @@ extern int alwaysontop;
 extern int startup_volume;
 extern int show_status;
 extern int av_sync_type;
-extern int64_t start_time;
 extern int64_t duration;
 extern int fast;
 extern int genpts;
@@ -253,8 +254,6 @@ extern int enable_vulkan;
 extern char *vulkan_params;
 extern const char *hwaccel;
 
-/* current context */
-extern int is_full_screen;
 extern int64_t audio_callback_time;
 #define FF_QUIT_EVENT    (SDL_USEREVENT + 2)
 extern SDL_Window *window;
